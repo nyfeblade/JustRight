@@ -14,6 +14,11 @@ test('Jobs route providers without exposing credentials and reject concurrent ru
     },
     run: async (options) => {
       seen.push(options)
+      if (
+        options.text?.startsWith('Art corrections') ||
+        options.prompt?.startsWith('Art corrections')
+      )
+        return '{}'
       return options.provider === 'Codex'
         ? '{"changes":[]}'
         : JSON.stringify({ ...demo.steps[9], verdict: 'PASS' })
@@ -25,7 +30,7 @@ test('Jobs route providers without exposing credentials and reject concurrent ru
   await new Promise((resolve) => setImmediate(resolve))
   const state = dispatch('status', body)
   assert.equal(state.status, 'complete')
-  assert.equal(state.calls, 2)
+  assert.equal(state.calls, 3)
   assert.equal(seen[0].key, undefined)
   assert.equal(seen[1].key, body.key)
   for (let data of [project, state]) assert.ok(!JSON.stringify(data).includes(body.key))

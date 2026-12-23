@@ -1,11 +1,18 @@
+import { vector, weights } from './canvas.mjs'
+import { source, formats } from './briefs.mjs'
 // Portable exports only. Never assume access to a live Forma workspace.
 export function forma(p) {
   const s = p.steps,
     d = s[5]
-  if (!d) return {}
-  const name = s[2].name,
-    headline = s[7]?.headline || s[4].line,
-    cta = s[7]?.cta || 'Explore'
+  const layouts = source(p)
+  if (
+    !d ||
+    !['screen-start', 'screen-details', 'action-component', 'tile-component'].every(
+      (k) => layouts[k],
+    )
+  )
+    return {}
+  const name = s[2].name
   const json = (v) => JSON.stringify(v, null, 2)
   const token = ($type, $value) => ({ $type, $value })
   const color = (hex) =>
@@ -25,10 +32,19 @@ export function forma(p) {
       secondary: color(d.secondary),
       neutral: color(d.neutral),
     },
-    space: { sm: px(8), md: px(16), lg: px(32) },
-    radius: { action: px(28) },
+    ...Object.fromEntries(
+      ['space', 'scale', 'radius'].map((key) => [
+        key,
+        Object.fromEntries(
+          Object.entries(p.agency.system?.[key] || {}).map(([name, value]) => [name, px(value)]),
+        ),
+      ]),
+    ),
     font: { display: token('fontFamily', d.display), body: token('fontFamily', d.body) },
-    weight: { heading: token('fontWeight', 700) },
+    weight: {
+      heading: token('fontWeight', weights(p).display),
+      body: token('fontWeight', weights(p).body),
+    },
   })
   const light = theme(d.ink, d.paper),
     dark = theme(d.paper, d.ink)
@@ -45,6 +61,68 @@ export function forma(p) {
     ...props,
   })
   const symbol = { path: d.mark, viewBox: '0 0 100 100' }
+  function native(file, parent, i) {
+    const mapped = []
+    const shape = vector(p, file, layouts[file], false)
+    for (const [index, it] of shape.items.entries()) {
+      const { kind, x, y, w, h, color, r, text, face, weight, size, lineHeight, align, key } = it
+      const action = key === (i ? '@return' : '@cta')
+      const title = key === (i ? '@line' : '@headline')
+      const id =
+        (parent === 'start' || parent === 'details') && action
+          ? 'cta' + i
+          : (parent === 'start' || parent === 'details') && title
+            ? 'title' + i
+            : parent + 'Layer' + index
+      const fill =
+        parent === 'start' || parent === 'details'
+          ? { fill: '$' + color }
+          : { bindings: { fill: 'color.' + color } }
+      const height = kind === 'text' ? lineHeight * text.split('\n').length : h
+      const top =
+        kind === 'text' ? Math.max(0, Math.min(formats[file][1] - height, y - (height - h) / 2)) : y
+      const props =
+        kind === 'mark'
+          ? symbol
+          : kind === 'text'
+            ? {
+                text,
+                size,
+                weight,
+                lineHeight,
+                align,
+                font: face === 'display' && serif ? 'serif' : 'sans',
+                ...(action && ['start', 'details'].includes(parent)
+                  ? { link: i ? 'start' : 'details' }
+                  : {}),
+                ...(key === '@cta' && parent === 'action'
+                  ? { slot: 'label' }
+                  : key === '@line' && parent === 'tile'
+                    ? { slot: 'headline' }
+                    : {}),
+              }
+            : { radius: r || 0 }
+      mapped.push(
+        node(
+          id,
+          kind === 'mark' ? 'path' : kind === 'text' ? 'text' : 'rect',
+          parent,
+          x,
+          top,
+          w,
+          height,
+          { ...props, ...fill },
+        ),
+      )
+    }
+    return mapped
+  }
+  const components = (file, id, y) => [
+    node(id, 'component', null, 0, y, ...formats[file].slice(0, 2), {
+      bindings: { fill: 'color.' + layouts[file].bg },
+    }),
+    ...native(file, id, 0),
+  ]
   const kit = {
     format: 'forma-library',
     schemaVersion: 1,
@@ -55,75 +133,19 @@ export function forma(p) {
     nodes: [
       node('logo', 'component', null, 0, 0, 100, 100),
       node('glyph', 'path', 'logo', 0, 0, 100, 100, { ...symbol, bindings: { fill: 'color.ink' } }),
-      node('action', 'component', null, 0, 138, 320, 56, {
-        bindings: { fill: 'color.ink', radius: 'radius.action' },
-      }),
-      node('actionLabel', 'text', 'action', 10, 17, 300, 28, {
-        slot: 'label',
-        text: cta,
-        size: 16,
-        weight: 700,
-        align: 'center',
-        bindings: { fill: 'color.paper' },
-      }),
-      node('tile', 'component', null, 0, 240, 320, 200, { bindings: { fill: 'color.paper' } }),
-      node('tileMark', 'path', 'tile', 22, 20, 46, 46, {
-        ...symbol,
-        bindings: { fill: 'color.ink' },
-      }),
-      node('tileTitle', 'text', 'tile', 22, 88, 276, 100, {
-        slot: 'headline',
-        text: s[4].line,
-        size: 24,
-        weight: 700,
-        font: serif ? 'serif' : 'sans',
-        bindings: { fill: 'color.ink' },
-      }),
+      ...components('action-component', 'action', 138),
+      ...components('tile-component', 'tile', 240),
     ],
   }
   const nodes = [{ id: 'main', type: 'page', name: 'Brand applications' }]
-  const text = (id, parent, x, y, w, h, value, size, props = {}) =>
-    node(id, 'text', parent, x, y, w, h, {
-      text: value,
-      size,
-      fill: '$ink',
-      lineHeight: Math.round(size * 1.17),
-      ...props,
-    })
-  const display = { font: serif ? 'serif' : 'sans', weight: 700 }
-  for (let i = 0; i < 2; i++) {
-    const parent = i ? 'details' : 'start'
+  for (const [i, parent] of ['start', 'details'].entries()) {
+    const file = 'screen-' + parent
     nodes.push(
-      node(parent, 'frame', 'main', i * 480, 0, 390, 844, { fill: '$paper', clip: true }),
-      node('logo' + i, 'path', parent, 24, 28, 42, 42, { ...symbol, fill: '$ink' }),
-      text('name' + i, parent, 79, 32, 285, 43, name, 25, display),
-      node('art' + i, 'rect', parent, 24, 98, 342, 255, {
-        fill: i ? '$ink' : '$paper',
-        radius: 22,
+      node(parent, 'frame', 'main', i * 480, 0, ...formats[file].slice(0, 2), {
+        fill: '$' + layouts[file].bg,
+        clip: true,
       }),
-      node('hero' + i, 'path', parent, 93, 123, 204, 204, {
-        ...symbol,
-        fill: i ? '$paper' : '$ink',
-      }),
-      text(
-        'title' + i,
-        parent,
-        24,
-        388,
-        342,
-        168,
-        i ? s[4].line : headline,
-        Math.min(41, Math.max(19, Math.floor(1600 / (i ? s[4].line : headline).length))),
-        display,
-      ),
-      text('body' + i, parent, 24, 562, 342, 172, i ? s[4].pitch : s[7]?.intro || s[1].promise, 17),
-      node('button' + i, 'rect', parent, 24, 756, 342, 58, { radius: 29, fill: '$ink' }),
-      text('cta' + i, parent, 40, 774, 310, 32, i ? 'Back' : cta, 17, {
-        weight: 700,
-        align: 'center',
-        fill: '$paper',
-        link: i ? 'start' : 'details',
-      }),
+      ...native(file, parent, i),
     )
   }
   const board = {

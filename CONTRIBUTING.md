@@ -4,6 +4,7 @@ Use Node 22 or later. Clone the repository, create a branch, run `npm test` and 
 
 - Stage contracts, validation and prompts live in app/core.mjs and app/agency.mjs.
 - director.mjs coordinates the build. jobs.mjs runs it for a browser session. providers.mjs handles network and CLI adapters.
+- app/briefs.mjs defines content and format contracts. app/canvas.mjs validates and renders agent compositions. app/layouts.mjs contains the project library, live run and layout editor. Sample art lives in examples/studio.json and app/rove.mjs. Keep it out of production prompts.
 - app/design.mjs, app/production.mjs, app/packaging.mjs, app/editions.mjs and app/forma.mjs generate the kit. app/quality.mjs contains deterministic checks. app/workspace.mjs displays proofs in the studio. proof.mjs assembles isolated contact sheets for Codex.
 - server.mjs owns project persistence. mcp.mjs and the skill bridge share its agent interface.
 

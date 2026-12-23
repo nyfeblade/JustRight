@@ -1,3 +1,8 @@
+import { isDeepStrictEqual } from 'node:util'
+import { assignment, source } from './app/briefs.mjs'
+import { saveDesign, checkSpec } from './app/canvas.mjs'
+import { handoff } from './app/production.mjs'
+import { renderProof, browserPath } from './proof.mjs'
 import { cleanAgency, departments, task, cleanPart } from './app/agency.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
@@ -16,11 +21,49 @@ const root = path.dirname(fileURLToPath(import.meta.url)),
 fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
 const port = Number(process.env.BRAND_STUDIO_PORT || process.env.PORT || 3000),
   host = '127.0.0.1:' + port
+function connections() {
+  const executable = (file) => {
+    if (!file) return false
+    try {
+      fs.accessSync(file, fs.constants.X_OK)
+      return fs.statSync(file).isFile()
+    } catch {
+      return false
+    }
+  }
+  const onPath = (app) =>
+    (process.env.PATH || '')
+      .split(path.delimiter)
+      .some((dir) => [app, app + '.exe', app + '.cmd'].some((n) => executable(path.join(dir, n))))
+  return {
+    Codex: onPath('codex'),
+    'Claude Code': onPath('claude'),
+    'Agent bridge': executable(process.env.BRAND_STUDIO_AGENT),
+    Custom: !!process.env.BRAND_STUDIO_ENDPOINT?.startsWith('https://'),
+    proofs: !!browserPath(),
+  }
+}
 const file = (id) => {
   if (!/^[a-f0-9-]{36}$/.test(id)) throw Error('Invalid ID')
   return path.join(dir, id + '.json')
 }
-const get = (id) => JSON.parse(fs.readFileSync(file(id), 'utf8'))
+const get = (id) => {
+  const p = JSON.parse(fs.readFileSync(file(id), 'utf8'))
+  // Load newly supplied sample artwork only for unchanged examples. Preserve the stored file.
+  const seed = id === seeds.first ? studio : id === seeds.sample ? demo : null
+  if (
+    seed &&
+    p.agency &&
+    !p.agency.layouts &&
+    !p.agency.system &&
+    isDeepStrictEqual(seed.brief, p.brief) &&
+    isDeepStrictEqual(seed.steps, p.steps)
+  ) {
+    const { layouts, system, ...base } = cleanAgency(seed.agency)
+    if (isDeepStrictEqual(base, p.agency)) p.agency = { ...p.agency, layouts, system }
+  }
+  return p
+}
 function save(input) {
   let { id, brief, steps = [], rev = 0, note = '' } = input
   if (!id) {
@@ -46,6 +89,7 @@ function save(input) {
     note,
     time: Date.now(),
   }
+  for (const [n, v] of Object.entries(source(p))) checkSpec(p, n, v, false)
   if (input.delivery && p.steps.length === 10) {
     const { status, log, calls, edits } = input.delivery
     if (
@@ -97,7 +141,7 @@ const list = () =>
     .map((f) => get(f.slice(0, -5)))
     .sort((a, b) => b.time - a.time)
 const job = queue({ get, save, run })
-function bridge(action, b) {
+async function bridge(action, b) {
   if (action === 'list')
     return list().map(({ id, rev, brief, steps, projectName, archived }) => ({
       projectName,
@@ -110,6 +154,27 @@ function bridge(action, b) {
   if (action === 'create') return save({ brief: b.brief })
   let p = get(b.id),
     i = p.steps.length
+  if (['compose', 'submit', 'deliver'].includes(action) && job('status', b).status === 'running')
+    throw Error('Wait for the active run to finish')
+  if (action === 'context') return { id: p.id, rev: p.rev, ...handoff(p) }
+  if (action === 'design') {
+    return { id: p.id, rev: p.rev, prompt: assignment(p, b.group, b.canvas, b.note) }
+  }
+  if (action === 'compose') {
+    if (b.rev !== p.rev) throw Error('Stale revision')
+    const agency = saveDesign(p, b.group, b.result, b.canvas)
+    if (b.preview)
+      return { checks: inspect({ ...p, agency }), files: Object.keys(assets({ ...p, agency })) }
+    const saved = save({ ...p, agency, delivery: undefined })
+    return { id: saved.id, rev: saved.rev, checks: inspect(saved) }
+  }
+  if (action === 'proof') {
+    if (!['jury', 'review'].includes(b.kind) && !Object.hasOwn(source(p), b.kind))
+      throw Error('Unknown proof')
+    const image = await renderProof(p, b.kind)
+    if (!image) throw Error('Configure BRAND_STUDIO_BROWSER to render proofs')
+    return { mimeType: 'image/png', data: image.toString('base64') }
+  }
   if (action === 'assignment') {
     if (!departments.includes(b.role)) throw Error('Use one of ' + departments.join(', '))
     return { id: p.id, rev: p.rev, prompt: task(p, b.role, b.note || '') }
@@ -158,7 +223,7 @@ http
       )
       if (req.method === 'GET') {
         if (req.url === '/health') {
-          res.end('justright-web-v4')
+          res.end('justright-web-v5')
           return
         }
         const f = req.url === '/' ? 'index.html' : req.url.slice(1)
@@ -166,6 +231,9 @@ http
           ![
             'index.html',
             'style.css',
+            'briefs.mjs',
+            'canvas.mjs',
+            'layouts.mjs',
             'main.mjs',
             'core.mjs',
             'type.mjs',
@@ -173,6 +241,7 @@ http
             'packaging.mjs',
             'design.mjs',
             'demo.mjs',
+            'rove.mjs',
             'visual.mjs',
             'quality.mjs',
             'production.mjs',
@@ -218,6 +287,7 @@ http
         data = {
           studio,
           seeds,
+          connections: connections(),
           config: {
             mcpServers: {
               'brand-studio': {
@@ -228,8 +298,15 @@ http
             },
           },
         }
+      else if (req.url === '/jobs') data = job('list', b)
       else if (['/jobs/start', '/jobs/status', '/jobs/stop'].includes(req.url))
         data = job(req.url.split('/').pop(), b)
+      else if (
+        ['/save', '/undo'].includes(req.url) &&
+        b.id &&
+        job('status', b).status === 'running'
+      )
+        throw Error('Wait for the active run to finish')
       else if (req.url === '/organize') {
         const p = get(b.id)
         if (job('status', b).status === 'running') throw Error('Wait for the active run to finish')
@@ -255,7 +332,7 @@ http
         let p = JSON.parse(fs.readFileSync(file(b.id) + '.previous', 'utf8'))
         data = save({ ...p, rev: b.rev })
       } else if (req.url === '/run') data = await run(b, ctrl.signal)
-      else if (req.url === '/agent') data = bridge(b.action, b)
+      else if (req.url === '/agent') data = await bridge(b.action, b)
       else throw Error('Unknown request')
       res.setHeader('Content-Type', 'application/json')
       res.end(JSON.stringify({ data }))

@@ -9,21 +9,27 @@ export const tabs = {
   research: 'Research',
   pitches: 'Creative pitches',
   lab: 'Identity lab',
-  studio: 'Production',
+  studio: 'Brand board',
+  board: 'Canvas',
+  layouts: 'Layouts',
   packaging: 'Packaging',
   site: 'Website',
   campaigns: 'Campaigns',
   book: 'Brand book',
   audit: 'Review',
   files: 'Asset library',
+  agents: 'Agent handoff',
   handoff: 'Forma handoff',
 }
 const glyphs = {
+  agents: 'M5 15V9a7 7 0 1 1 14 0v6 M4 12H2v6h4v-6H4 M18 12h4v6h-4z M19 18q0 4-7 4',
   home: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   work: 'M4 4h6v6H4z M14 14h6v6h-6z M10 7h7v7 M7 10v7h7',
   research: 'M17 10a7 7 0 1 1-14 0a7 7 0 1 1 14 0 M15 15l6 6',
   pitches: 'M4 6l8-3l8 3v12l-8 3l-8-3z M4 6l8 3l8-3 M12 9v12',
   lab: 'M12 3l9 9l-9 9l-9-9z M12 3v18 M3 12h18',
+  board: 'M3 8V3h5 M16 3h5v5 M21 16v5h-5 M8 21H3v-5 M8 8h8v8H8z',
+  layouts: 'M3 3h18v18H3z M3 9h18 M10 9v12',
   studio: 'M3 4h18v16H3z M8 4v16 M8 11h13',
   packaging: 'M3 8h18v13H3z M3 8l4-5h10l4 5 M12 3v5 M9 13h6',
   site: 'M3 4h18v16H3z M3 9h18 M6 6.5h.1 M9 6.5h.1',
@@ -83,8 +89,8 @@ export function shell({ brand, page, p, all, provider, btn, title, content }) {
        Object.entries(tabs)
          .map(
            ([k, n], i) =>
-             ([0, 3, 8].includes(i)
-               ? '<small>' + { 0: 'Strategy', 3: 'Design', 8: 'Delivery' }[i] + '</small>'
+             ([0, 3, 10].includes(i)
+               ? '<small>' + { 0: 'Strategy', 3: 'Design', 10: 'Delivery' }[i] + '</small>'
                : '') + nav(k, n),
          )
          .join('') +
@@ -145,7 +151,8 @@ export function desk(p, page, btn) {
         : empty('Add research notes or run a market analysis from your brief.'))
     )
   if (page === 'pitches') {
-    const grades = a.jury && ranking(a.jury)
+    const grades = a.jury && ranking(a.jury),
+      proofs = assets(p)
     return (
       heading(
         'Creative pitches',
@@ -160,19 +167,23 @@ export function desk(p, page, btn) {
               let proposal = a[k],
                 b = readBoard(proposal.board)
               return (
-                '<article class="pitch"><div style="color:' +
-                b.ink +
-                ';background:' +
-                b.paper +
-                ';font-family:' +
-                b.display +
-                '"><small>' +
-                e(routeTitle(proposal.board, p.steps[2]?.name)) +
-                '</small>' +
-                mark(proposal, b.ink) +
-                '<b>' +
-                e(b.headline) +
-                '</b></div><section><div class="pitch-key">' +
+                '<article class="pitch">' +
+                (proofs['proposal-' + k + '.svg']
+                  ? '<div class="authored-pitch">' + proofs['proposal-' + k + '.svg'] + '</div>'
+                  : '<div style="color:' +
+                    b.ink +
+                    ';background:' +
+                    b.paper +
+                    ';font-family:' +
+                    b.display +
+                    '"><small>' +
+                    e(routeTitle(proposal.board, p.steps[2]?.name)) +
+                    '</small>' +
+                    mark(proposal, b.ink) +
+                    '<b>' +
+                    e(b.headline) +
+                    '</b></div>') +
+                '<section><div class="pitch-key">' +
                 [b.ink, b.paper, b.accent]
                   .map(
                     (color) =>
@@ -231,6 +242,20 @@ export function desk(p, page, btn) {
   }
   if (!d) return empty('Build an identity to unlock this workspace.')
   const f = assets(p)
+  if (page === 'handoff' && !f['brand.forma.json'])
+    return empty('Have the studio design two mobile screens and a component library for Forma.')
+  if (page === 'packaging' && a.packaging && !f['box-proof.svg'])
+    return (
+      heading('Packaging', btn('layout:box-proof', 'Design a proof')) +
+      '<div class="white"><h3>' +
+      e(a.packaging.face) +
+      '</h3><p>' +
+      e(a.packaging.back) +
+      '</p><p>' +
+      e(a.packaging.insert) +
+      '</p></div>' +
+      empty('Your packaging copy is ready for composition.')
+    )
   if (page === 'handoff')
     return (
       heading('Forma handoff', btn('formaZip', 'Download handoff ↓', 'primary')) +
@@ -250,7 +275,10 @@ export function desk(p, page, btn) {
       heading(
         'Packaging',
         a.packaging
-          ? edit('packaging') + get('box-sleeve.svg', 'Sleeve ↓') + run('packaging', 'Redesign')
+          ? edit('packaging') +
+              btn('layout:package-insert', 'Design insert') +
+              btn('layout:box-sleeve', 'Edit sleeve') +
+              run('packaging', 'Revise copy')
           : run('packaging', 'Design packaging'),
       ) +
       (a.packaging
@@ -270,15 +298,15 @@ export function desk(p, page, btn) {
         w
           ? edit('web') +
               btn('narrow', 'Mobile / wide') +
-              get('website.html', 'Website ↓') +
-              run('web', 'Redesign')
+              (f['website.html']
+                ? get('website.html', 'Website ↓')
+                : btn('layout:website', 'Compose website')) +
+              run('web', 'Revise copy')
           : run('web', 'Design website'),
       ) +
       (f['website.html']
         ? '<div class="actions">' +
-          ['editorial', 'split', 'poster']
-            .map((t) => btn('layout:' + t, t, t === w.layout ? 'selected' : ''))
-            .join('') +
+          btn('layout:website', 'Edit layout') +
           btn('editapp', 'Edit headlines') +
           '</div><iframe title="Website proof" class="liveproof" sandbox srcdoc="' +
           e(f['website.html']) +
@@ -299,7 +327,7 @@ export function desk(p, page, btn) {
           )
             .map(
               ([ch, h, post, cta, kpi], i) =>
-                `<article class="week"><div>${f['week-' + (i + 1) + '.svg']}</div><section><small>WEEK 0${i + 1} / ${e(ch)}</small><h3>${e(h)}</h3><p>${e(post)}</p><b>${e(cta)}</b><label>Progress<select id="state${i}">${['Planned', 'In progress', 'Ready', 'Published'].map((t) => '<option ' + (t === a.tracker?.[i]?.status ? 'selected' : '') + '>' + t + '</option>').join('')}</select></label><label>${e(kpi)}<input id="result${i}" placeholder="Log results" value="${e(a.tracker?.[i]?.result)}"></label>${get('week-' + (i + 1) + '.svg', 'Creative ↓')}</section></article>`,
+                `<article class="week"><div>${f['week-' + (i + 1) + '.svg'] || btn('layout:week-' + (i + 1), 'Compose artwork')}</div><section><small>WEEK 0${i + 1} / ${e(ch)}</small><h3>${e(h)}</h3><p>${e(post)}</p><b>${e(cta)}</b><label>Progress<select id="state${i}">${['Planned', 'In progress', 'Ready', 'Published'].map((t) => '<option ' + (t === a.tracker?.[i]?.status ? 'selected' : '') + '>' + t + '</option>').join('')}</select></label><label>${e(kpi)}<input id="result${i}" placeholder="Log results" value="${e(a.tracker?.[i]?.result)}"></label>${get('week-' + (i + 1) + '.svg', 'Creative ↓')}</section></article>`,
             )
             .join(
               '',

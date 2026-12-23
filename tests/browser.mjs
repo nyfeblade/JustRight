@@ -49,6 +49,7 @@ try {
     (await document.fonts.load('700 24px "Bricolage Grotesque"')).map((face) => face.status),
   )
   assert.ok(families.includes('loaded'), 'The bundled display face must render offline')
+  await click('team')
   await click('role:12')
   await wait('dialog h2')
   await p.click('dialog [data-a=settings]')
@@ -60,12 +61,15 @@ try {
     await p.setViewportSize({ width, height: 960 })
     for (let k of [
       'studio',
+      'layouts',
+      'board',
       'lab',
       'pitches',
       'packaging',
       'site',
       'campaigns',
       'files',
+      'agents',
       'handoff',
       'audit',
       'book',
@@ -90,34 +94,60 @@ try {
   await click('new')
   await p.fill('#product', 'Rove')
   await p.fill('#description', 'Walks with a foldout deck')
+  await p.check('#keep-name')
+  await click('close')
+  await click('new')
+  assert.equal(await p.inputValue('#fixedName'), 'Rove')
   await click('launch')
-  assert.equal(await p.locator('#limit').inputValue(), '25')
+  assert.equal(await p.locator('#limit').inputValue(), '47')
   await click('begin')
-  await wait('.running')
+  await wait('.live-board')
   await wait('.gallery')
+  await click('agents')
+  await p.fill('#handoff-task', 'Test the new kit')
+  assert.match(await p.inputValue('#host-prompt'), /Test the new kit/)
+  await download('bundle', 'full.zip')
+  await p.locator('.agent-desk summary').last().click()
+  await p.selectOption('#group', 'system')
+  await p.fill('#answer-file', '{')
+  await p.click('[data-host=validate]')
+  await p.waitForFunction(() => document.querySelector('#package-feedback').textContent.length > 0)
+  assert.ok(await p.isDisabled('#apply-group'))
+  await p.fill('#answer-file', JSON.stringify((await import('../app/demo.mjs')).demo.agency.system))
+  await p.click('[data-host=validate]')
+  await p.locator('#apply-group:enabled').waitFor()
+  await click('studio')
   await click('inspect:illustration.svg')
   await download('png:illustration.svg', 'asset.png')
   await click('close')
   await click('audit')
   await wait('.audit')
   assert.match(await p.locator('.audit').innerText(), /Passed studio checks/)
-  assert.match(await p.locator('.audit').innerText(), /19 calls/)
-  console.log('19 calls, review and PNG passed')
+  assert.match(await p.locator('.audit').innerText(), /34 calls/)
+  console.log('34 calls, review and PNG passed')
   await click('studio')
   for (let k of ['presentation', 'landing', 'components', 'motion', 'launch-email', 'welcome']) {
     await click('proof:' + k + '.html')
     await p.frameLocator('.liveproof').locator('body').first().waitFor()
   }
   await click('site')
-  for (let k of ['poster', 'editorial', 'split']) {
-    await click('layout:' + k)
-    await p
-      .frameLocator('.liveproof')
-      .locator('body.' + k + ' h1')
-      .waitFor()
-    assert.equal(await p.frameLocator('.liveproof').locator('article').count(), 3)
-  }
+  await p.frameLocator('.liveproof').locator('h1').first().waitFor()
   await click('narrow')
+  await click('layouts')
+  await p.selectOption('#choice', 'website')
+  await p.frameLocator('.liveproof').locator('h1').first().waitFor()
+  await p.selectOption('#choice', 'card-front')
+  await wait('.canvas-paper')
+  await p.locator('[data-layer="0"] path').first().click({ force: true })
+  await p.locator('.canvas-paper').focus()
+  await p.keyboard.press('Shift+ArrowRight')
+  assert.equal(await p.locator('#layers input').first().inputValue(), '75')
+  await p.click('[data-tool=back]')
+  assert.equal(await p.locator('#layers input').first().inputValue(), '65')
+  await p.locator('#layers input').first().fill('69')
+  await p.keyboard.press('Tab')
+  await p.click('#save-tree')
+  await p.getByText('Saved as a new revision', { exact: true }).waitFor()
   await click('research')
   await click('source')
   await p.fill('#st', 'Field test')

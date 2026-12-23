@@ -1,3 +1,4 @@
+import { formats, missing, systemCheck } from './briefs.mjs'
 import { outputRules, validate, validatePath, readBoard, boards, stages } from './core.mjs'
 import { raster } from './quality.mjs'
 const pitch = {
@@ -28,17 +29,17 @@ export const roles = {
   ],
   form: [
     'Product design team',
-    'Build a territory from product construction, use and materials. Use Fit, Fold or Grid for the board motif. Invent a compact abstract glyph using precision geometry and an unexpected counterform. Avoid initials, stock checkmarks, literal threes and generic agency icons. Use a cool saturated accent (blue, cyan or violet), pale cool paper and deep ink. Set display in Space Grotesk or Bricolage Grotesque.',
+    'Look closely at what this product does. Invent an emblem derived from a surprising physical mechanism or gesture. Choose typography, colour, visual language and composition from the product. Avoid obvious initials and category icons.',
     pitch,
   ],
   story: [
     'Editorial team',
-    'Start with a human occasion and narrative. Use Bloom, Orbit or Wave for the board motif. Find an evocative, tactile object from that occasion. Draw a gestural, asymmetric pictorial silhouette with memorable curves, never a monogram or a grid. Choose a warm fruit, earth or spice accent and distinctly tinted paper. Set display in Fraunces or Newsreader.',
+    'Use a specific moment from the audience’s life. Invent a vivid pictorial metaphor that will still read at 16px. Develop an original publishing voice, palette and type treatment from that story.',
     pitch,
   ],
   culture: [
     'Challenger team',
-    'Challenge the dominant visual code of the category. Use Stack, Spark or Arch for the board motif. Build a bold typographic or cut-paper emblem with one surprising gesture. Use light ink on an almost-black chromatic paper and an electric yellow, chartreuse or mint accent. Set display in Unbounded or Archivo. Think like a poster artist. Make it identifiable without the headline.',
+    'Find the most distinctive counterargument to how the category usually looks and speaks. Invent an ownable mark, typography and colour system that break that convention and work in small applications.',
     pitch,
   ],
   jury: [
@@ -56,11 +57,11 @@ export const roles = {
     'Packaging designer',
     'Develop a product box and insert. For software or services, treat it as a physical welcome kit. Never fabricate certifications, mandatory labels or technical specifications.',
     {
-      face: 'Short product descriptor under 6 words. Do not repeat the name. The carton is paper with ink artwork and a single accent stripe, back copy and ink spine.',
+      face: 'Short product descriptor under 6 words. Do not repeat the name. Invent materials and surfaces consistent with the identity.',
       side: 'Short spine copy',
       back: 'One short back panel paragraph under 45 words',
       insert:
-        'A concise welcome note with one concrete first step, at most 45 words. The insert uses paper-on-ink type.',
+        'A concise welcome note with one concrete first step, at most 45 words. Separate any address from surrounding text.',
       finish: 'Recommend stock, substrate, inks and finishes with cost tradeoffs',
       proof: 'Production checks, adaptations, print limitations and required sign-offs',
     },
@@ -69,7 +70,8 @@ export const roles = {
     'Digital product designer',
     'Develop a complete sales journey grounded in the brief. Do not fabricate prices, testimonials or links.',
     {
-      layout: 'Exactly one of editorial, split, poster',
+      layout:
+        'Describe a unique reading path and art direction for this product in 1–3 sentences. A designer will compose the actual page from scratch.',
       about: 'Customer-facing brand story under 100 words',
       faq: 'Exactly four lines, one per objection, using the format question | answer',
       seo: 'Search description under 155 characters',
@@ -127,8 +129,13 @@ export function cleanPart(k, o) {
       .some((v) => !/^([1-9]|10)$/.test(v))
   )
     throw Error('Use integer scores 1 to 10')
-  if (part.layout && !['editorial', 'split', 'poster'].includes(part.layout))
-    throw Error('Invalid page layout')
+  // Legacy imports saved a one-word preference. Never use it to select a composition.
+  if (
+    part.layout &&
+    (/[<>]/.test(part.layout) ||
+      (part.layout.length < 12 && !['split', 'editorial', 'poster'].includes(part.layout)))
+  )
+    throw Error('Describe the page art direction')
   if (teams.includes(k) && [part.idea, part.copy, part.risk, part.trial].join('\n').length > 8000)
     throw Error('Keep the whole proposal under 8000 characters')
   if (k === 'jury' && part.critique.length + part.safeguards.length > 7999)
@@ -143,6 +150,24 @@ export function cleanPart(k, o) {
 export function cleanAgency(a = {}) {
   if (!a || typeof a !== 'object') throw Error('Invalid project workspace')
   const out = {}
+  if (a.system) out.system = systemCheck(a.system)
+  if (a.layouts) {
+    if (
+      typeof a.layouts !== 'object' ||
+      Array.isArray(a.layouts) ||
+      JSON.stringify(a.layouts).length > 430000
+    )
+      throw Error('Invalid layout collection')
+    for (const [n, v] of Object.entries(a.layouts))
+      if (
+        !Object.hasOwn(formats, n) ||
+        !v ||
+        typeof v.intent !== 'string' ||
+        v.intent.length > 1600
+      )
+        throw Error('Invalid layout ' + n)
+    out.layouts = a.layouts
+  }
   for (const k of departments) if (a[k]) out[k] = cleanPart(k, a[k])
   if (a.sources) {
     if (!Array.isArray(a.sources) || a.sources.length > 40) throw Error('Keep up to 40 sources')
@@ -212,6 +237,13 @@ export function task(p, k, note = '', search = false) {
   } else if (teams.includes(k) || k === 'jury') {
     context.market = a.market
     context.strategy = p.steps.slice(0, 3)
+    if (teams.includes(k))
+      context.excluded = teams
+        .filter((t) => t !== k && a[t])
+        .map((t) => {
+          const { accent, display, motif } = readBoard(a[t].board)
+          return { accent, display, motif }
+        })
     if (k === 'jury') context.proposals = teams.map((id) => a[id])
   } else {
     context.brand = p.steps.slice(0, 9)
@@ -226,7 +258,7 @@ export function task(p, k, note = '', search = false) {
     '. ' +
     brief +
     (teams.includes(k)
-      ? ' Invent a unique concept title. The first board field must be the title of this idea, never the fixed product name. Use your assigned font and colour territory unless a binding brief requirement conflicts. Make the silhouette work in one colour. No intricate tracing. Ensure the accent is visible on the paper and the mark fits 5..95 in both axes. Write one sharply observed headline of at most six words.'
+      ? ' Invent a unique concept title. The first board field must be the title of this idea, never the fixed product name. Choose a different visual territory from the excluded accents, type and motifs. Make the silhouette work in one colour. No intricate tracing. Ensure the accent is visible on the paper and the mark fits 5..95 in both axes. Write one sharply observed headline of at most six words.'
       : '') +
     (['packaging', 'cycle', 'web'].includes(k)
       ? ' ' +
@@ -246,14 +278,17 @@ export function task(p, k, note = '', search = false) {
 export function answer(k, text) {
   return cleanPart(k, JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1)))
 }
-export function remaining(p) {
+export function remaining(p, full = true) {
   const s = p.steps.length,
     a = p.agency || {}
   return (
-    12 -
+    13 -
     s +
-    Number(!a.market) +
-    (s <= 3 ? teams.filter((k) => !a[k]).length : 0) +
-    ['packaging', 'web', 'cycle'].filter((k) => !a[k]).length
+    missing(p, full).length +
+    (full
+      ? Number(!a.market) +
+        (s <= 3 ? teams.filter((k) => !a[k]).length : 0) +
+        ['packaging', 'web', 'cycle'].filter((k) => !a[k]).length
+      : 0)
   )
 }

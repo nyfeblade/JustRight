@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { direct, revise } from '../director.mjs'
+import { reply } from './replies.mjs'
 import { demo } from '../app/demo.mjs'
 import { assets } from '../app/design.mjs'
 import { validate } from '../app/core.mjs'
@@ -8,6 +9,7 @@ import { inspect, raster } from '../app/quality.mjs'
 const run = (options = {}) =>
   direct({ project: { brief: demo.brief, steps: [] }, save: (p) => p, call: response, ...options })
 function response(i, text) {
+  if (reply(text)) return reply(text)
   if (text.includes('You are the finishing director'))
     return JSON.stringify({
       changes: [{ stage: 7, field: 'headline', value: 'Find a new way back.' }],
@@ -30,10 +32,16 @@ test('Director auto-selects, passes feedback through production, revises and rev
     },
   })
   assert.equal(result.delivery.status, 'Passed studio checks')
-  assert.equal(result.delivery.calls, 13)
+  assert.equal(result.delivery.calls, 24)
   const kit = assets(result)
   assert.match(kit['landing.html'], /Find a new way back/)
-  assert.match(kit['presentation.html'], /Find a new way back/)
+  assert.ok(kit['presentation.html'].includes(demo.steps[4].line))
+  assert.equal(
+    [...kit['screen-start.svg'].matchAll(/<text data-field="headline"[^>]*>(.*?)<\/text>/g)]
+      .map((m) => m[1])
+      .join(' '),
+    'Find a new way back.',
+  )
   assert.match(kit['launch.csv'], /Counter/)
 })
 test('Retries and total spend are bounded. Cancellation preserves completed work', async () => {
@@ -81,7 +89,7 @@ test('A blocked review cannot silently pass', async () => {
         : response(i, t),
   })
   assert.equal(result.delivery.status, 'Needs attention')
-  assert.equal(result.delivery.calls, 2)
+  assert.equal(result.delivery.calls, 3)
 })
 test('Rejects invalid edits, markup, mismatched pinned names and missing illustration', async () => {
   for (let change of [

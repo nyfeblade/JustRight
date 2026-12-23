@@ -13,8 +13,9 @@ Use the brand_studio MCP tools when available. Otherwise call the bundled bridge
 
 1. List projects. Match by ID when names overlap. For a new product, create a brief with product, description, audience, evidence and constraints as strings. Include known facts separately from assumptions.
 2. Read the project. Follow the next assignment and exact field contract. The assignment’s JSON requirement applies to the stage result. Do not return private reasoning. Save the object with submit using the revision just read and the zero-based index equal to steps.length. On conflict read the new state and reconcile before submitting.
-3. Use assignment and deliver for the market analyst, then for form, story and culture after Naming, followed by jury. Submit the winning choice, proposal boards and justification to Directions. For a complete delivery include packaging, web and cycle after Launch. At Directions, compare routes on buyer relevance, originality, cost and range. Explain the recommendation. Respect a requested approval point. Otherwise carry the strongest route through. When a project already has later stages, use a separate version to explore changes.
-4. Review the exports at normal and small sizes if rendering tools are available. Identify actual corrections and outstanding rights, factual or production checks. Report the project name, location and decision. Use assets to retrieve the source files when requested. The app can export a ZIP.
+3. Use assignment and deliver for the market analyst, then for form, story and culture after Naming, then compose the pitches via design and compose. Inspect the jury proof before scoring with the jury assignment. Submit the winning choice, proposal boards and justification to Directions. For a complete delivery include packaging, web and cycle after Launch. At Directions, compare routes on buyer relevance, originality, cost and range. Explain the recommendation. Respect a requested approval point. Otherwise carry the strongest route through. When a project already has later stages, use a separate version to explore changes.
+4. Request context. Compose the system first. Use design for every pending group, read the exact contract and decide on an original structure for each medium. Compose the vector groups before the HTML documents. Validate with preview enabled and resolve issues before submitting with the current revision. Keep the system as a direct object. Wrap each design in its exact file key. Use proof to inspect and rework a single canvas. Preserve existing approved work on a partial brief.
+5. Review the exports at normal and small sizes if rendering tools are available. Identify actual corrections and outstanding rights, factual or production checks. Report the project name, location and decision. Use assets to retrieve the source files when requested. The app can export a ZIP.
 
 ```sh
 node scripts/bridge.mjs list
@@ -23,6 +24,11 @@ node scripts/bridge.mjs read PROJECT_ID
 node scripts/bridge.mjs submit PROJECT_ID REVISION INDEX result.json
 node scripts/bridge.mjs assignment PROJECT_ID market
 node scripts/bridge.mjs deliver PROJECT_ID REVISION market market.json
+node scripts/bridge.mjs context PROJECT_ID
+node scripts/bridge.mjs design PROJECT_ID posters campaign-01
+node scripts/bridge.mjs validate PROJECT_ID REVISION posters result.json campaign-01
+node scripts/bridge.mjs compose PROJECT_ID REVISION posters result.json campaign-01
+node scripts/bridge.mjs proof PROJECT_ID campaign-01 proof.png
 node scripts/bridge.mjs inspect PROJECT_ID
 node scripts/bridge.mjs assets PROJECT_ID new-folder
 ```

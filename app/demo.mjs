@@ -1,3 +1,4 @@
+import { rove } from './rove.mjs'
 export const demo = {
   brief: {
     product: 'Rove',
@@ -145,6 +146,7 @@ export const demo = {
     },
   ],
   agency: {
+    ...rove,
     market: {
       alternatives:
         'Familiar walk | Easy choice | Little novelty | Hypothesis\nPhone maps | Many options | Too much planning | Hypothesis\nGuided walk | Company | Fixed schedule | Hypothesis',

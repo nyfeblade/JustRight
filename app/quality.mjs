@@ -1,3 +1,4 @@
+import { layoutChecks } from './canvas.mjs'
 import { boards, readBoard, ratio } from './core.mjs'
 
 // Sample the same even-odd polygons we export, including quadratic and cubic curves.
@@ -113,7 +114,7 @@ export function inspect(p) {
     )
     add('Headline', x.headline.split(/\s+/).length + ' words', x.headline.split(/\s+/).length < 10)
   }
-  return checks
+  return checks.concat(layoutChecks(p))
 }
 
 // OKLab distance in the same sRGB colour space used by our SVG and web exports.

@@ -13,7 +13,7 @@ const write = (name, data) =>
 async function main() {
   if (!['build', 'render'].includes(action) || !file || !folder) {
     console.log(
-      'node cli.mjs build brief-or-project.json new-folder --provider "Codex" [--model id] [--limit 28] [--compact]\nnode cli.mjs render project.json new-folder',
+      'node cli.mjs build brief-or-project.json new-folder --provider "Codex" [--model id] [--limit 48] [--compact]\nnode cli.mjs render project.json new-folder',
     )
     process.exitCode = action === '--help' ? 0 : 1
     return
@@ -43,7 +43,7 @@ async function main() {
       project,
       signal: controller.signal,
       agency: !options.includes('--compact'),
-      budget: Number(arg('limit') || (options.includes('--compact') ? 16 : 28)),
+      budget: Number(arg('limit') || (options.includes('--compact') ? 32 : 48)),
       call: (_, text, signal, proof) =>
         run(
           { provider, model: arg('model'), key: process.env.BRAND_STUDIO_KEY, text },
@@ -56,7 +56,9 @@ async function main() {
         fs.renameSync(tmp, path.join(folder, 'checkpoint.json'))
         return p
       },
-      progress: ({ calls, role }) => console.error(calls, role),
+      progress: ({ calls, role, finished }) => {
+        if (!finished) console.error(calls, role)
+      },
     })
   }
   const kit = assets(project)

@@ -4,6 +4,7 @@ import { direct, maxCalls } from './director.mjs'
 export function queue({ get, run, save }) {
   const jobs = new Map()
   return function handle(action, b) {
+    if (action === 'list') return Object.fromEntries([...jobs].map(([id, v]) => [id, v.state]))
     const p = get(b.id),
       existing = jobs.get(p.id)
     if (action === 'status') return existing?.state || { status: 'idle' }
@@ -19,7 +20,7 @@ export function queue({ get, run, save }) {
         state: {
           status: 'running',
           done: p.steps.length,
-          expected: b.agency === true ? remaining(p) : 12 - p.steps.length,
+          expected: remaining(p, b.agency === true),
           calls: 0,
           budget: b.budget ?? maxCalls,
           events: [],
@@ -38,10 +39,23 @@ export function queue({ get, run, save }) {
       signal: controller.signal,
       budget: state.budget,
       agency: b.agency === true,
+      parallel: b.parallel === true ? 3 : 1,
       search: b.search === true,
       save,
       progress(info) {
+        if (info.finished) {
+          const event = state.events.findLast((e) => e.role === info.role)
+          if (event) event.finished = true
+          state.finished = (state.finished || 0) + 1
+          const active = state.events.filter((e) => !e.finished).map((e) => e.role)
+          if (active.length) state.role = active.at(-1)
+          return
+        }
         const provider = connection(info.stage).provider
+        if (info.attempt) {
+          const previous = state.events.findLast((e) => e.role === info.role)
+          if (previous) previous.finished = true
+        }
         state.events.push({ role: info.role, attempt: info.attempt, provider })
         Object.assign(state, info, { provider })
       },

@@ -2,7 +2,7 @@
 
 JustRight owns the strategy, voice, identity and campaign. [Forma Studio](https://github.com/nyfeblade/forma-studio) owns detailed interface composition, layers, components and prototype interaction. Both apps run independently.
 
-Open **Forma handoff → Download handoff** after completing Identity. Extract the archive into a fresh folder. It contains only the following design files. Review their visible customer copy before sharing.
+Open **Forma handoff → Download handoff** after composing the prototype group. Extract the archive into a fresh folder. It contains only the following design files. Review their visible customer copy before sharing.
 
 | File | Contents |
 | --- | --- |

@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { reply } from './replies.mjs'
 import { demo } from '../app/demo.mjs'
 import { assets } from '../app/design.mjs'
 import { boards, readBoard } from '../app/core.mjs'
@@ -49,6 +50,7 @@ test('A near-copy is retried before judging and the judge receives the real artw
         requests.push(view.kind)
         view.attached = true
       }
+      if (reply(text)) return reply(text)
       if (stage === 12 && attempts++ === 0)
         return JSON.stringify({ ...demo.agency.story, mark: demo.agency.form.mark })
       if (stage === 12) assert.match(text, /redraw the silhouette/)
@@ -62,8 +64,8 @@ test('A near-copy is retried before judging and the judge receives the real artw
     },
   })
   assert.equal(attempts, 2)
-  assert.deepEqual(requests, ['jury', 'review', 'review', 'review'])
-  assert.equal(p.delivery.log.filter((x) => x.visualProof).length, 4)
+  assert.deepEqual(requests, ['jury', 'review', 'review', 'review', 'review'])
+  assert.equal(p.delivery.log.filter((x) => x.visualProof).length, 5)
   const html = proofPage(p, 'jury')
   for (const k of teams)
     assert.ok(html.includes(Buffer.from(assets(p)['proposal-' + k + '.svg']).toString('base64')))
@@ -83,7 +85,9 @@ test('A long insert and back panel export every word, including a long unbroken 
     const print = (keys) =>
       keys
         .map((k) =>
-          files[k]
+          [...files[k].matchAll(/<text data-field="(?:back|insert)"[^>]*>(.*?)<\/text>/g)]
+            .map((m) => m[1])
+            .join('')
             .replaceAll(p.agency.packaging.side, '')
             .replace(/<style>[\s\S]*?<\/style>/g, '')
             .replace(/<[^>]*>/g, '')
@@ -114,7 +118,7 @@ test('Brand typography travels with files and artwork stays upright', () => {
     assert.match(f[name], /data:font\/woff2;base64,/)
     assert.match(f[name], /SIL OPEN FONT LICENSE/)
     assert.ok(f[name].includes('Fraunces'))
-    assert.ok(f[name].includes('Manrope'))
+    if (name !== 'card-front.svg') assert.ok(f[name].includes('Manrope'))
   }
   for (const name of ['motion.html', 'sculpture.svg', 'website.html'])
     assert.doesNotMatch(f[name], /rotate\(/)
@@ -157,9 +161,11 @@ test('The finishing director can repair production copy but cannot rewrite a tra
 test('Campaigns keep single marks and the reviewer sees both website widths', () => {
   const p = structuredClone(demo)
   const files = assets(p)
-  for (const file of ['campaign-01.svg', 'campaign-02.svg', 'campaign-03.svg', 'week-2.svg']) {
+  for (const file of ['campaign-01.svg', 'campaign-03.svg', 'week-1.svg']) {
     assert.equal(files[file].split(p.steps[5].mark).length, 2)
   }
+  for (const file of ['campaign-02.svg', 'week-2.svg'])
+    assert.ok(files[file].includes(p.steps[6].illustration.split('|')[0].trim()))
   const proof = proofPage(p, 'review')
   for (const w of [390, 1360]) assert.ok(proof.includes('Website at ' + w + 'px'))
   assert.equal(proof.match(/<iframe sandbox/g).length, 2)

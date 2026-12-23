@@ -14,7 +14,7 @@ export const fonts = [
   ...['Georgia', 'Arial', 'Impact', 'Courier New', 'Trebuchet MS', 'Times New Roman', 'Verdana'],
 ]
 export const outputRules =
-  'The production system uses a single upright, uncut, flat mark in ink on paper or paper on ink. No rotation, gradient, shadow, distortion or recolouring of individual parts. Artwork uses equal x and y scales. Primary backgrounds are paper and ink. Accent is a detail or illustration layer, never a large background or reading text. Secondary is the illustration field. Neutral is for quiet support. Use the exact chosen typefaces, display at weight 700 with tight optical spacing, body at 400, sentence case. Use portable responsive layouts, no hard-coded dimensions or made-up visual features. Propose only designs compatible with these rules. Do not invent specific font modifications, placement requirements or extra variants the files do not implement.'
+  'The production system uses a single upright, uncut, flat mark in ink on paper or paper on ink. No rotation, gradient, shadow, distortion or recolouring of individual parts. Artwork uses equal x and y scales. Primary backgrounds are paper and ink. Accent is a detail or illustration layer, never a large background or reading text. Secondary is the illustration field. Neutral is for quiet support. Choose a distinctive typesetting rhythm for the product. Use the selected fonts. Use portable responsive layouts, no hard-coded dimensions or made-up visual features. Propose only designs compatible with these rules. Do not invent specific font modifications, placement requirements or extra variants the files do not implement.'
 export const stages = [
   [
     'Discovery',
@@ -68,7 +68,7 @@ export const stages = [
       boardOne:
         'Preview for one. A string of 7 values separated by | in this order: unique concept title (2 to 4 words, never the brand or product name), short evocative headline, font (' +
         displayFaces.join(', ') +
-        '), ink hex, paper hex, accent hex, motif (Fit, Orbit, Stack, Wave, Fold, Bloom, Grid, Arch or Spark). Include # and six digits for each color. Ink and paper require contrast 4.5.',
+        '), ink hex, paper hex, accent hex, invented motif name (1 to 4 words describing an original visual device). Include # and six digits for each color. Ink and paper require contrast 4.5.',
       boardTwo: 'Preview for two, same format. Vary motif and type.',
       boardThree: 'Preview for three, same format. Vary motif and type.',
     },
@@ -109,7 +109,7 @@ export const stages = [
       color:
         'Explain semantic roles and forbidden pairings following the production system, no percentage quotas',
       layout:
-        'Adaptable hierarchy, alignment, spacing and responsive principles. No channel-specific art direction.',
+        'Develop a distinctive compositional idea from the mark and brief. Define hierarchy, spacing and responsive principles that permit multiple creative interpretations.',
     },
   ],
   [
@@ -332,7 +332,6 @@ export function parse(i, text, strict = false) {
 }
 
 export const boards = ['boardOne', 'boardTwo', 'boardThree']
-export const motifs = ['Fit', 'Orbit', 'Stack', 'Wave', 'Fold', 'Bloom', 'Grid', 'Arch', 'Spark']
 export function readBoard(value) {
   if (typeof value !== 'string' || value.length > 1200)
     throw Error('Expected a short visual direction')
@@ -345,7 +344,8 @@ export function readBoard(value) {
     !headline ||
     !fonts.includes(display) ||
     ![ink, paper, accent].every((c) => /^#[0-9a-f]{6}$/i.test(c)) ||
-    !motifs.includes(motif) ||
+    !motif ||
+    !/^[\p{L}\p{N} &’'–-]{1,60}$/u.test(motif) ||
     ratio(ink, paper) < 4.5
   )
     throw Error(

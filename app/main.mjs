@@ -1,9 +1,24 @@
+import { layouts, agentDesk, library, liveBoard, teamGrid } from './layouts.mjs'
+import { batches, source } from './briefs.mjs'
+const libraryState = {
+  query: '',
+  filter: 'all',
+  sort: 'Recent',
+  list: localStorage.brandView === 'list',
+  runs: {},
+}
+let activeCanvas
 import { typeCSS } from './type.mjs'
 import { shell, desk, tabs, icon } from './desk.mjs'
 import { designer } from './editor.mjs'
 import { teamNames, departments, roles, remaining, cleanPart, answer, task } from './agency.mjs'
-const routing = [...stages, ...teamNames.map((n) => [n])]
-import { showcase, checks, jobView, png } from './workspace.mjs'
+const routing = [
+  ...stages,
+  ...teamNames.map((n) => [n]),
+  ...Object.values(batches).map(([role]) => [role]),
+  ['Layout critic'],
+]
+import { artboard, showcase, checks, jobView, png } from './workspace.mjs'
 let job,
   jobTimer,
   activeProof = 'landing.html'
@@ -31,8 +46,12 @@ import {
   tokens,
   fg,
 } from './design.mjs'
-import { direction, sculpture, motif } from './visual.mjs'
-let studio, seeds, config, brand
+import { direction } from './visual.mjs'
+let studio,
+  seeds,
+  config,
+  brand,
+  connections = {}
 function setBrand(q) {
   let d = validate(5, q.steps[5])
   brand = {
@@ -58,7 +77,7 @@ function setBrand(q) {
 }
 async function start() {
   try {
-    ;({ studio, seeds, config } = await api('studio'))
+    ;({ studio, seeds, config, connections = {} } = await api('studio'))
     try {
       setBrand(JSON.parse(localStorage.studioTheme))
     } catch {
@@ -125,6 +144,11 @@ async function api(url, data = {}, signal) {
 }
 async function refresh() {
   all = await api('projects')
+  libraryState.runs = await api('jobs').catch(async () =>
+    Object.fromEntries(
+      await Promise.all(all.map(async (q) => [q.id, await api('jobs/status', { id: q.id })])),
+    ),
+  )
   if (p) p = all.find((x) => x.id === p.id)
 }
 async function save(changes) {
@@ -171,35 +195,43 @@ const names = {
   evidence: 'Evidence, customer quotes and source notes',
   constraints: 'Fixed name, market, budget, deadlines and creative boundaries',
 }
+let briefDraft = {}
 function brief(edit = false) {
-  modal(
-    '<small>PROJECT BRIEF</small><h2>' +
-      (edit ? 'Edit the brief' : 'What are you building?') +
-      '</h2>' +
-      Object.entries(names)
-        .map(
-          ([k, n]) =>
-            '<label>' +
-            n +
-            (k === 'product' ? ' *' : '') +
-            (['product', 'fixedName', 'destination'].includes(k)
-              ? input(k, edit ? p.brief[k] : '')
-              : '<textarea id="' +
-                k +
-                '" rows="3">' +
-                esc(edit ? p.brief[k] : '') +
-                '</textarea>') +
-            '</label>',
-        )
-        .join('') +
-      '<label>Append product notes (.txt or .md)<input type="file" id="notes" accept=".txt,.md"></label>' +
-      btn(
-        edit ? 'update' : 'create',
-        edit ? 'Save brief' : 'Create project →',
-        edit ? 'primary' : '',
-      ) +
-      (edit ? '' : ' ' + btn('launch', 'Build my brand →', 'primary')),
-  )
+  const data = edit ? p.brief : briefDraft
+  const field = (k, placeholder = '') =>
+    `<label for="${k}">${names[k]}${k === 'product' ? ' *' : ''}</label>` +
+    (['product', 'fixedName', 'destination'].includes(k)
+      ? input(k, data[k] || '')
+      : `<textarea id="${k}" rows="${k === 'description' ? 4 : 2}" placeholder="${esc(placeholder)}">${esc(data[k] || '')}</textarea>`)
+  modal(`<div class="brief-editor">
+ <small>${edit ? 'PROJECT SETTINGS' : 'NEW PROJECT'}</small><h2>${edit ? 'Edit the brief' : 'What are you building?'}</h2>
+ <p>${edit ? 'Updates guide future runs. Existing designs stay in place.' : 'Describe your product in your own words. The full studio explores three directions and develops one into a complete identity.'}</p>
+ ${field('product')}${field('description', 'What can someone do with it? What would they use instead?')}
+ ${field('audience', 'Who is this for and what do they care about?')}
+ <label class="web-check"><input type="checkbox" id="keep-name" ${data.fixedName && data.fixedName === data.product ? 'checked' : ''}>Keep the working name</label>
+ <details ${edit || data.fixedName || data.evidence || data.constraints || data.destination ? 'open' : ''}><summary>Requirements, source notes & links</summary>
+ ${field('fixedName')}${field('destination')}${field('constraints', 'Things to include or avoid, budget, launch date or region')}${field('evidence', 'Facts and quotations the team can use')}
+ <label>Append notes (.txt or .md)<input type="file" id="notes" accept=".txt,.md"></label></details>
+ <div class="brief-footer">${edit ? btn('update', 'Save brief', 'primary') : btn('create', 'Save as draft') + btn('launch', 'Choose workflow →', 'primary')}</div>
+ </div>`)
+  const remember = () => {
+    if ($('#keep-name').checked) $('#fixedName').value = $('#product').value
+    $('#fixedName').readOnly = $('#keep-name').checked
+    if (!edit) briefDraft = Object.fromEntries(Object.keys(names).map((k) => [k, $('#' + k).value]))
+  }
+  $('#keep-name').onchange = () => {
+    if (!$('#keep-name').checked) $('#fixedName').value = ''
+    remember()
+  }
+  $('.brief-editor').oninput = remember
+  $('.brief-editor').onkeydown = (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault()
+      dialog.querySelector(edit ? '[data-a=update]' : '[data-a=launch]').click()
+    }
+  }
+  $('#product').focus()
+  remember()
   $('#notes').onchange = async (e) => {
     const f = e.target.files[0]
     if (!f) return
@@ -211,15 +243,16 @@ function brief(edit = false) {
       return
     }
     $('#evidence').value += '\n' + (await f.text())
+    remember()
   }
 }
 function settings() {
   modal(
     '<small>CONNECTIONS</small><h2>Agent setup</h2><label>Default agent<select id="provider">' +
       select(choices, provider) +
-      '</select></label><p>Codex and Claude Code use your signed-in command line accounts. Manual works through any chat. Hosted APIs require a model ID and key. Custom uses the configured HTTPS endpoint. Agent bridge uses the hosted-agent adapter in BRAND_STUDIO_AGENT.</p><label>Model ID · optional for signed-in agents' +
+      '</select></label><div class="provider-info" role="status"></div><label id="model-field">Model ID · optional for signed-in agents' +
       input('model', model) +
-      '</label><label>API key · held in this tab only' +
+      '</label><label id="key-field">API key · held in this tab only' +
       input('key', key, 'password') +
       '</label><details><summary>Assign different agents by stage</summary><p>Use either signed-in agent or the default connection.</p>' +
       routing
@@ -234,9 +267,9 @@ function settings() {
             '</select></label>',
         )
         .join('') +
-      '</details><p>Running sends the brief and relevant stages to the selected service. Codex also receives locally rendered artwork for pitch selection and review when a compatible browser is available. Account limits and charges may apply. Switching API providers clears the key.</p>' +
+      '</details><p>Running sends the brief and relevant stages to the selected service. Compatible hosted providers and the agent bridge also receive locally rendered artwork for pitch selection and review when a compatible browser is available. Account limits and charges may apply. Switching API providers clears the key.</p>' +
       btn('connect', 'Save settings', 'primary') +
-      '<hr><h3>Other agent hosts</h3><p>Register the bundled mcp.mjs as a Node stdio server. Keep Brand Studio running. Copy this entry into your host’s MCP settings and merge it with any existing servers.</p><pre>' +
+      '<hr><h3>Other agent hosts</h3><p>Register the bundled mcp.mjs as a Node stdio server. Keep JustRight running. Copy this entry into your host’s MCP settings and merge it with any existing servers.</p><pre>' +
       esc(JSON.stringify(config, null, 2)) +
       '</pre>' +
       btn('config', 'Copy MCP config') +
@@ -247,74 +280,82 @@ function settings() {
     '<hr><h3>Studio appearance</h3><p>Use any project’s brand book to change the header, home page and workspace colours in this browser.</p>' +
       btn('reset', 'Reset studio identity'),
   )
+  function providerInfo() {
+    const name = $('#provider').value
+    const api = !['Codex', 'Claude Code', 'Agent bridge', 'Manual'].includes(name)
+    $('#key-field').hidden = !api
+    $('#model-field').hidden = name === 'Manual'
+    const info = {
+      Codex: 'Install and sign in to the Codex CLI on the studio host.',
+      'Claude Code': 'Install and sign in to the Claude Code CLI on the studio host.',
+      Custom:
+        'Set BRAND_STUDIO_ENDPOINT to the full HTTPS chat-completions URL before starting the studio.',
+      'Agent bridge':
+        'Set BRAND_STUDIO_AGENT to the absolute path of a trusted executable that forwards requests to your hosted agent.',
+      Manual: 'Use the Workflow and Agent handoff pages to exchange assignments with any chat.',
+    }
+    const proof = connections.proofs && !['Manual', 'Claude Code', 'Custom'].includes(name)
+    const status =
+      connections[name] === true
+        ? 'Detected on this computer'
+        : connections[name] === false
+          ? 'Setup needed'
+          : name === 'Manual'
+            ? 'Manual exchange'
+            : 'Hosted API'
+    $('.provider-info').innerHTML =
+      '<strong>' +
+      status +
+      '</strong><p>' +
+      (info[name] ||
+        'Use a hosted model that supports structured responses. Enter its model ID and your provider key.') +
+      '</p><small>' +
+      (proof ? 'Visual proofs enabled' : 'Text assignments') +
+      ' · No test call made</small>'
+  }
   $('#provider').onchange = () => {
     $('#key').value = ''
     $('#model').value = ''
+    providerInfo()
   }
+  providerInfo()
 }
 let archiveView = false
+let libraryTimer
+function scheduleLibrary() {
+  clearTimeout(libraryTimer)
+  const running = Object.keys(libraryState.runs).filter(
+    (id) => libraryState.runs[id]?.status === 'running',
+  )
+  if (!running.length || page !== 'home') return
+  libraryTimer = setTimeout(async () => {
+    if (page !== 'home') return
+    if (dialog.open || document.activeElement.matches('input,select,textarea'))
+      return scheduleLibrary()
+    try {
+      const updated = await Promise.all(running.map((id) => api('jobs/status', { id })))
+      if (page !== 'home' || dialog.open) return scheduleLibrary()
+      if (
+        updated.some(
+          (s, i) =>
+            s.status !== 'running' ||
+            s.calls !== libraryState.runs[running[i]].calls ||
+            s.finished !== libraryState.runs[running[i]].finished,
+        )
+      ) {
+        await refresh()
+        if (page === 'home' && !dialog.open) render()
+      } else scheduleLibrary()
+    } catch {
+      scheduleLibrary()
+    }
+  }, 3000)
+}
 function home() {
-  const projects = all.filter((q) => !!q.archived === archiveView)
-  const archived = all.filter((q) => q.archived).length
-  let line = esc(brand.line)
-  return `<div class="hero"><div><small>INDEPENDENT BRAND STUDIO</small><h1>${line}</h1><p>${esc(brand.intro)}</p>${btn('new', '＋ &nbsp; New project', 'primary')} ${btn('demo', 'See our brief ↗', 'ghost')}</div>${sculpture(brand.d)}</div>
- <div class="row section"><h2>${archiveView ? 'Archived' : 'Projects'} <sup>${projects.length}</sup></h2><div>${archived || archiveView ? btn('archiveView', archiveView ? 'Active projects' : 'Archived · ' + archived) : ''} ${btn('import', '↑ &nbsp; Import project')}</div></div>
- <div class="cards">${projects
-   .map((q) => {
-     const i = all.indexOf(q)
-     let d = q.steps[5] || base,
-       first = q.id === seeds.first,
-       example = q.id === seeds.sample,
-       name = esc(q.steps[2]?.name || q.brief.product),
-       bg = first || !example ? d.ink : d.paper
-     let color = bg === d.ink ? d.paper : d.ink,
-       preview = mark(d, bg === d.ink ? d.paper : d.ink)
-     if (!q.steps[5]) {
-       let raw = q.steps[3]?.[boards[['one', 'two', 'three'].indexOf(q.steps[3]?.pick)]]
-       if (raw) {
-         let board = readBoard(raw)
-         d = board
-         bg = d.paper
-         color = d.ink
-         preview = motif(d.motif, d.accent)
-       } else {
-         bg = '#edeae1'
-         color = '#251f1c'
-         preview = ''
-       }
-     }
-     return (
-       '<button class="card" data-a="open' +
-       i +
-       '"><div style="background:' +
-       bg +
-       ';color:' +
-       color +
-       ';font-family:' +
-       d.display +
-       '">' +
-       preview +
-       '<strong>' +
-       name +
-       '</strong></div><b>' +
-       (q.projectName
-         ? esc(q.projectName)
-         : name + (q.brief.product.endsWith(' (copy)') ? ' · Copy' : '')) +
-       '</b><small>' +
-       (first
-         ? 'STUDIO IDENTITY'
-         : example
-           ? 'SAMPLE PROJECT'
-           : new Date(q.time).toLocaleDateString()) +
-       ' &nbsp; / &nbsp; ' +
-       q.steps.length +
-       ' OF 10</small></button>'
-     )
-   })
-   .join(
-     '',
-   )}${archiveView ? '' : '<button data-a="new" class="blank"><span>＋</span>New project</button>'}</div>
- <div class="row section"><h2>Studio team</h2><small>19 SPECIALIST ROLES</small></div><div class="team">${[...stages.filter((_, i) => i !== 3), ...teamNames.map((n) => ['Agency', n]), ['Production', 'Finishing director'], ['Quality', 'Release editor']].map(([n, r], i) => btn('role:' + i, '<small>' + String(i + 1).padStart(2, '0') + ' ↗</small><b>' + r + '</b>' + n, 'team-role')).join('')}</div>`
+  scheduleLibrary()
+
+  if (archiveView) libraryState.filter = 'archive'
+  return library(all, seeds, brand, libraryState, provider)
 }
 function directions(s) {
   return (
@@ -506,7 +547,39 @@ function exportsView() {
 function render() {
   let content
   if (page === 'home') content = home()
-  else if (page === 'running') content = jobView(job, btn)
+  else if (page === 'running')
+    content = job.status === 'running' ? liveBoard(p, job, btn) : jobView(job, btn)
+  else if (page === 'agents')
+    content = agentDesk(p, {
+      btn,
+      api,
+      config,
+      provider,
+      toast,
+      download,
+      refresh: async () => {
+        await refresh()
+        render()
+      },
+    })
+  else if (page === 'layouts')
+    content = layouts(p, activeCanvas, {
+      btn,
+      agent,
+      api,
+      save,
+      go,
+      toast,
+      download,
+      modal,
+      focus: (n) => (activeCanvas = n),
+      connection: (who) => ({
+        provider: who,
+        model: who === provider ? model : '',
+        key: who === provider ? key : '',
+      }),
+    })
+  else if (page === 'board') content = artboard(p, btn)
   else if (page === 'studio') content = showcase(p, btn, activeProof)
   else if (page === 'lab') content = designer(p, { btn, save, go, toast })
   else if (page === 'work')
@@ -530,13 +603,27 @@ function render() {
       btn('wear', 'Apply to studio', '', !p.steps[5]) +
       btn('compare', 'Compare directions', '', !p.steps[3]) +
       '</div>' +
-      book(p)
+      (source(p)['brand-book']
+        ? '<iframe sandbox title="Brand book" class="liveproof book-frame" srcdoc="' +
+          esc(assets(p)['brand-book.html']) +
+          '"></iframe><details><summary>All project notes</summary>' +
+          book(p) +
+          '</details>'
+        : book(p))
   else content = desk(p, page, btn)
   root.innerHTML = shell({ brand, page, p, all, provider, btn, title, content })
-  if (page === 'running' || busy)
+  if (page === 'running' && job.status !== 'running')
+    document.querySelector('.toolbar>div:last-child').innerHTML = btn(
+      'direct',
+      'Resume studio',
+      'primary',
+    )
+  else if (page === 'running' || busy)
     document.querySelector('.toolbar>div:last-child').innerHTML = btn('stop', 'Stop run')
   if (page === 'running')
-    root.querySelectorAll('.rail button:not([data-a=home])').forEach((el) => (el.disabled = true))
+    root.querySelectorAll('.rail button:not([data-a=home])').forEach((el) => {
+      if (el.dataset.a !== 'home') el.dataset.a = 'snapshotView:' + el.dataset.a
+    })
   if (busy) root.querySelectorAll('button:not([data-a=stop])').forEach((x) => (x.disabled = true))
   $('#import').onchange = async (e) => {
     try {
@@ -579,6 +666,7 @@ async function plan() {
       ...departments.map((_, i) => agent(i + 10)),
       agent(5),
       agent(9),
+      ...routing.slice(18).map((_, i) => agent(i + 18)),
     ]),
   )
   if (agents.includes('Manual')) {
@@ -590,11 +678,11 @@ async function plan() {
       (p.steps.length === 10 ? 'Revise the brand' : 'Build my brand') +
       '</h2><p>' +
       esc(agents.join(' + ')) +
-      ' will receive project context. The full studio compares three pitches and prepares web, packaging and a four-week campaign. Nothing is published.</p><label>Workflow<select id="scope"><option value="agency">Full studio · ' +
+      ' will receive your brief and project notes. Work is saved here after each assignment. Nothing is published.</p><label>Workflow<select id="scope"><option value="agency">Full studio · ' +
       count +
       ' calls</option><option value="compact">Compact · ' +
-      (12 - p.steps.length) +
-      ' calls</option></select></label>' +
+      remaining(p, false) +
+      ' calls</option></select></label><div id="scope-summary" class="scope-summary"></div>' +
       (agent(10) === 'Codex' && !p.agency?.market
         ? '<label class="web-check"><input id="live" type="checkbox">Allow live public web search by the Codex market analyst</label>'
         : '') +
@@ -602,18 +690,28 @@ async function plan() {
       esc($('#note')?.value || '') +
       '</textarea></label><label>Maximum model calls<input type="number" min="' +
       count +
-      '" max="28" id="limit" value="' +
-      Math.min(28, count + 6) +
-      '"></label><p>Extra calls allow one retry per invalid result within the limit. Provider costs may apply. No approval stops between stages.</p>' +
+      '" max="56" id="limit" value="' +
+      Math.min(56, count + 13) +
+      '"></label><p>Extra calls cover corrections. Layouts start with blank canvases. Provider costs may apply. No approval stops between stages.</p>' +
+      '<label class="web-check"><input id="parallel" type="checkbox" checked>Design independent files in parallel, up to three calls at once</label>' +
       btn('begin', 'Start studio →', 'primary'),
   )
   $('#scope').onchange = () => {
     let full = $('#scope').value === 'agency',
-      n = full ? count : 12 - p.steps.length
+      n = remaining(p, full)
     $('#limit').min = n
-    $('#limit').value = n + (full ? 6 : 4)
+    $('#limit').value = Math.min(56, n + (full ? 13 : 9))
     if ($('#live')) $('#live').disabled = !full
+    $('#scope-summary').innerHTML =
+      p.steps.length === 10 && n === 3
+        ? '<b>Review the current identity</b><p>Revise copy, inspect the artwork and render the final proof. Earlier revisions stay in History.</p>'
+        : '<b>What you’ll get</b><ul><li>Strategy, name, voice and positioning</li><li>Identity, typography, design system and editable artwork</li><li>Brand book, campaign, landing page and product prototype</li>' +
+          (full
+            ? '<li>Research, three competing pitches, website, packaging and four weeks of launch material</li>'
+            : '') +
+          '<li>Visual review, revisions and an exportable kit</li></ul>'
   }
+  $('#scope').onchange()
 }
 function monitor() {
   go('running', Math.min(p.steps.length, 9))
@@ -622,9 +720,15 @@ function monitor() {
     try {
       const state = await api('jobs/status', { id })
       if (page !== 'running' || p.id !== id) return
+      const changed = job?.calls !== state.calls || job?.finished !== state.finished
       job = state
       if (job.status === 'running') {
-        render()
+        if (changed || !document.querySelector('.live-board')) {
+          const updated = (await api('projects')).find((q) => q.id === id)
+          if (page !== 'running' || p.id !== id) return
+          p = updated
+          render()
+        }
         jobTimer = setTimeout(poll, 800)
       } else {
         await refresh()
@@ -740,12 +844,104 @@ document.addEventListener('click', async (e) => {
     if (a === 'menu') return $('.rail').classList.toggle('shown')
     if (a === 'search') return searchDesk()
     if (a === 'team') {
-      document.querySelector('.team').scrollIntoView({ behavior: 'smooth' })
+      modal(teamGrid())
       $('.rail').classList.remove('shown')
       return
     }
+    if (a.startsWith('colour:')) {
+      await navigator.clipboard.writeText(a.slice(7))
+      toast(a.slice(7) + ' copied')
+      return
+    }
+    if (a.startsWith('pin:')) {
+      const ids = new Set(JSON.parse(localStorage.pinnedBrands || '[]')),
+        id = a.slice(4)
+      if (ids.has(id)) ids.delete(id)
+      else ids.add(id)
+      localStorage.pinnedBrands = JSON.stringify([...ids])
+      return render()
+    }
+    if (a.startsWith('filter:')) {
+      libraryState.filter = a.slice(7)
+      archiveView = false
+      libraryState.query = ''
+      return render()
+    }
+    if (a === 'viewMode') {
+      libraryState.list = !libraryState.list
+      localStorage.brandView = libraryState.list ? 'list' : 'grid'
+      return render()
+    }
+    if (a.startsWith('options:')) {
+      p = all[+a.slice(8)]
+      if (libraryState.runs[p.id]?.status === 'running') {
+        job = libraryState.runs[p.id]
+        return monitor()
+      }
+      go(p.steps.length === 10 ? 'studio' : 'work')
+      a = 'more'
+    }
+    if (a.startsWith('snapshotView:')) {
+      let target = a.slice(13)
+      if (target === 'settings' || target === 'agents') return settings()
+      if (target === 'search') return searchDesk()
+      if (target === 'layouts')
+        return modal(
+          '<h2>Layouts saved so far</h2>' +
+            Object.entries(source(p))
+              .map(([n, v]) => '<h3>' + esc(n) + '</h3><p>' + esc(v.intent) + '</p>')
+              .join('') +
+            '<p>Open the full editor after the run.</p>',
+        )
+      const content =
+        target === 'work' || target === 'book'
+          ? book(p)
+          : target === 'audit'
+            ? checks(p, btn)
+            : target === 'files'
+              ? Object.keys(assets(p))
+                  .map((k) => btn('get:' + k, k))
+                  .join(' ')
+              : target === 'studio' || target === 'lab' || target === 'board'
+                ? showcase(p, btn, 'website.html')
+                : desk(p, target, btn)
+      modal('<small>LIVE SNAPSHOT · READ ONLY</small>' + content)
+      dialog.querySelectorAll('[data-a]').forEach((el) => {
+        if (!/^(close|get:|inspect:)/.test(el.dataset.a)) el.disabled = true
+      })
+      return
+    }
+    if (a.startsWith('live:') || a.startsWith('activity:')) {
+      const role = a.startsWith('live:') ? roles[a.slice(5)][0] : job.events[+a.slice(9)].role
+      const specialist = departments.find((k) => roles[k][0] === role)
+      const group = Object.values(batches).find(([r]) => role === r)?.[1] || {}
+      const data =
+        role === 'Design system lead'
+          ? p.agency.system
+          : specialist
+            ? p.agency[specialist]
+            : p.steps[stages.findIndex((s) => s[1] === role)]
+      return modal(
+        '<small>SAVED WORK · ' +
+          esc(role) +
+          '</small><h2>' +
+          esc(role) +
+          '</h2>' +
+          (data
+            ? entries(
+                Object.fromEntries(Object.entries(data).filter(([, v]) => typeof v === 'string')),
+              )
+            : Object.keys(group).some((n) => source(p)[n])
+              ? Object.keys(group)
+                  .map((n) => '<h3>' + esc(n) + '</h3><p>' + esc(source(p)[n]?.intent) + '</p>')
+                  .join('')
+              : '<p>Work is still in progress or subject to review.</p>'),
+      )
+    }
     if (a === 'archiveView') {
       archiveView = !archiveView
+      libraryState.filter = archiveView ? 'archive' : 'all'
+      libraryState.query = ''
       render()
       return
     }
@@ -772,6 +968,8 @@ document.addEventListener('click', async (e) => {
       dialog.close()
       if (a === 'archive') {
         archiveView = false
+        libraryState.filter = 'all'
+        libraryState.query = ''
         go('home')
         return toast(p.archived ? 'Moved to Archived' : 'Returned to projects')
       }
@@ -856,8 +1054,10 @@ document.addEventListener('click', async (e) => {
         ),
       })
     }
-    if (a.startsWith('layout:'))
-      return await change({ web: { ...p.agency.web, layout: a.slice(7) } })
+    if (a.startsWith('layout:')) {
+      activeCanvas = a.slice(7)
+      return go('layouts', 9)
+    }
     if (a === 'track')
       return await change({
         tracker: [0, 1, 2, 3].map((i) => ({
@@ -963,6 +1163,7 @@ document.addEventListener('click', async (e) => {
         note,
         budget,
         agency: $('#scope').value === 'agency',
+        parallel: $('#parallel').checked,
         search: $('#live')?.checked === true,
       })
       dialog.close()
@@ -1003,6 +1204,24 @@ document.addEventListener('click', async (e) => {
       const i = Number(a.slice(5)),
         specialist = departments[i - 9]
       const info = i < 9 ? stages[i < 3 ? i : i + 1] : null
+      if (i >= 19) {
+        const [role, spec] = Object.values(batches)[i - 19] || ['Layout critic', {}]
+        return modal(
+          '<small>' +
+            esc(agent(i - 1)) +
+            '</small><h2>' +
+            esc(role) +
+            '</h2><p>' +
+            esc(
+              Object.keys(spec).join(' · ') ||
+                (role === 'Layout critic'
+                  ? 'Reviews the current artwork and can redraw the layouts.'
+                  : 'Creates the tokens, component specifications and brand rules.'),
+            ) +
+            '</p>' +
+            btn('settings', 'Agent setup', 'primary'),
+        )
+      }
       const name =
         info?.[1] || roles[specialist]?.[0] || ['Finishing director', 'Release editor'][i - 17]
       const description =
@@ -1048,6 +1267,11 @@ document.addEventListener('click', async (e) => {
       return monitor()
     }
     if (a === 'home' || a === 'reload') {
+      if (a === 'home') {
+        archiveView = false
+        libraryState.filter = 'all'
+        libraryState.query = ''
+      }
       archiveView = false
       await refresh()
       return go(a === 'home' ? 'home' : page, Math.min(index, p?.steps.length || 0, 9))
@@ -1096,8 +1320,14 @@ document.addEventListener('click', async (e) => {
       let b = Object.fromEntries(Object.keys(names).map((k) => [k, $('#' + k).value.trim()]))
       if (b.destination && !/^https:\/\/[^\s]+$/.test(b.destination))
         throw Error('Use an HTTPS link or leave it blank.')
-      if (a === 'create' || a === 'launch') await create({ brief: b })
-      else {
+      if (!b.product) {
+        $('#product').focus()
+        throw Error('Give this project a working name.')
+      }
+      if (a === 'create' || a === 'launch') {
+        await create({ brief: b })
+        briefDraft = {}
+      } else {
         await save({ brief: { ...p.brief, ...b } })
         render()
         toast('Brief updated. Review existing stages for changes.')
@@ -1167,6 +1397,8 @@ document.addEventListener('click', async (e) => {
           steps: [...p.steps.slice(0, 3), choice],
           agency: {
             ...p.agency,
+            layouts: undefined,
+            system: undefined,
             web: undefined,
             packaging: undefined,
             cycle: undefined,
@@ -1196,7 +1428,23 @@ document.addEventListener('click', async (e) => {
       }
     }
     if (a === 'apply') return await replace(parse(index, $('#reply').value))
-    if (a === 'print') return window.print()
+    if (a === 'print') {
+      const sheet = assets(p)['brand-book.html']
+      if (!sheet) return window.print()
+      const url = URL.createObjectURL(new Blob([sheet], { type: 'text/html;charset=utf-8' }))
+      const tab = window.open(url, '_blank')
+      if (!tab) {
+        URL.revokeObjectURL(url)
+        return toast('Allow the print window or download the brand book.')
+      }
+      tab.opener = null
+      tab.onload = async () => {
+        await tab.document.fonts.ready
+        tab.print()
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+      return
+    }
     if (a === 'bundle')
       return download(
         (title()

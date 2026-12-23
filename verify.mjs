@@ -7,6 +7,7 @@ import { once } from 'node:events'
 import { createInterface } from 'node:readline'
 import { demo } from './app/demo.mjs'
 import { validate, ratio, parse } from './app/core.mjs'
+import { batches, groups } from './app/briefs.mjs'
 import { assets } from './app/design.mjs'
 const folder = mkdtempSync(join(tmpdir(), 'brand-test-'))
 const env = { ...process.env, BRAND_STUDIO_PORT: '4289', BRAND_STUDIO_DATA: folder }
@@ -47,7 +48,7 @@ try {
     if (!expectError) return JSON.parse(msg.content[0].text)
   }
   await rpc('initialize', { protocolVersion: '2025-06-18' })
-  assert.equal((await rpc('tools/list')).tools.length, 9)
+  assert.equal((await rpc('tools/list')).tools.length, 13)
   assert.equal((await call('list')).length, 2)
   let p = await call('create', { brief: { product: '<script>studio</script>' } })
   for (let [index, result] of seed.steps.entries()) {
@@ -57,6 +58,30 @@ try {
     assert.ok(p.next.includes('Project context'))
     p = await call('submit', { id, rev, index, result })
     await call('submit', { id, rev, index, result }, true)
+  }
+  const ctx = await call('context', { id: p.id })
+  assert.ok(ctx.pending.includes('system'))
+  for (const group of groups({ steps: seed.steps }, false)) {
+    const { prompt, rev } = await call('design', { id: p.id, group })
+    assert.ok(prompt.includes('Design assignment: ' + group))
+    const result =
+      group === 'system'
+        ? seed.agency.system
+        : Object.fromEntries(
+            Object.keys(batches[group][1]).map((k) => [
+              k,
+              k === 'directions'
+                ? {
+                    intent: 'List the routes and supporting notes',
+                    tree: ['main', '', '@route1', '@route2', '@route3', '@rationale'],
+                  }
+                : seed.agency.layouts[k],
+            ]),
+          )
+    const data = { id: p.id, rev, group, result }
+    assert.ok((await call('compose', { ...data, preview: true })).files.length)
+    await call('compose', data)
+    await call('compose', data, true)
   }
   let a = await call('assets', { id: p.id })
   assert.ok(a['brand-book.html'].includes('JustRight'))

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { direct } from '../director.mjs'
+import { reply } from './replies.mjs'
 import { demo } from '../app/demo.mjs'
 import {
   cleanAgency,
@@ -15,6 +16,7 @@ import { assets } from '../app/design.mjs'
 
 const project = () => ({ brief: demo.brief, steps: [], agency: { sources: demo.agency.sources } })
 const respond = (i, t) => {
+  if (reply(t)) return reply(t)
   if (i >= 10) return JSON.stringify(demo.agency[departments[i - 10]])
   if (t.startsWith('You are the finishing director')) return '{"changes":[]}'
   if (t.includes('This is the final review'))
@@ -24,7 +26,7 @@ const respond = (i, t) => {
 test('A full run isolates competing pitches and carries the selected artwork into production', async () => {
   const start = project(),
     calls = []
-  assert.equal(remaining(start), 19)
+  assert.equal(remaining(start), 34)
   const result = await direct({
     project: start,
     agency: true,
@@ -47,10 +49,10 @@ test('A full run isolates competing pitches and carries the selected artwork int
     },
   })
   assert.equal(result.delivery.status, 'Passed studio checks')
-  assert.equal(calls.length, 19)
-  assert.equal(remaining(result), 2)
+  assert.equal(calls.length, 34)
+  assert.equal(remaining(result), 3)
   assert.equal(result.steps[3].pick, 'one')
-  assert.equal(Object.keys(assets(result)).length, 66)
+  assert.equal(Object.keys(assets(result)).length, 74)
 })
 test('Resume after an interrupted pitch round keeps the first proposal', async () => {
   let checkpoint
@@ -65,18 +67,18 @@ test('Resume after an interrupted pitch round keeps the first proposal', async (
     /limit reached/,
   )
   assert.equal(checkpoint.agency.form.mark, demo.agency.form.mark)
-  assert.equal(remaining(checkpoint), 14)
+  assert.equal(remaining(checkpoint), 29)
   const done = await direct({
     project: checkpoint,
     agency: true,
-    budget: 14,
+    budget: 29,
     save: (p) => p,
     call: (i, t) => {
       assert.notEqual(i, 11)
       return respond(i, t)
     },
   })
-  assert.equal(done.delivery.calls, 14)
+  assert.equal(done.delivery.calls, 29)
   assert.equal(done.steps.length, 10)
 })
 test('Scores are weighted, ties break consistently and malformed submissions fail', () => {
@@ -110,15 +112,15 @@ test('Forma handoff omits private source notes and connects the prototype', () =
   assert.equal(board.nodes.filter((n) => n.type === 'frame').length, 2)
   for (const { target } of JSON.parse(files['brand.play.json']).steps)
     assert.ok(board.nodes.some((n) => n.id === target))
-  assert.equal(board.nodes.find((n) => n.id === 'logo0').path, p.steps[5].mark)
+  assert.equal(board.nodes.find((n) => n.path === p.steps[5].mark).path, p.steps[5].mark)
 })
 test('Campaign results survive archiving, spreadsheet formulas are quoted and layout is applied', () => {
   const p = structuredClone(demo)
   const tracker = [{ status: 'Published', result: '=1+1' }]
   p.agency = cleanAgency({ ...p.agency, tracker, archive: [{ ...p.agency.cycle, tracker }] })
-  p.agency.web.layout = 'split'
+  p.agency.layouts.website.tree[1] += ';margin:31px'
   const files = assets(p)
   assert.match(files['content-calendar.csv'], /"'=1\+1"/)
   assert.deepEqual(JSON.parse(files['campaign-archive.json'])[0].tracker, tracker)
-  assert.match(files['website.html'], /<body class="split">/)
+  assert.match(files['website.html'], /margin:31px;/)
 })

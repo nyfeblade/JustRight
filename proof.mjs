@@ -40,7 +40,8 @@ export function proofPage(p, kind) {
   const sizes = (q, ink, paper) =>
     `<div class="sizes" style="color:${ink};background:${paper}">${[16, 24, 48].map((n) => mark(q).replace('<svg', `<svg width="${n}" height="${n}"`)).join('')}</div>`
   const panel = kind === 'jury'
-  const page = f['website.html'] || f['landing.html']
+  const single = !['jury', 'review'].includes(kind)
+  const page = single ? f[kind + '.html'] : f['website.html'] || f['landing.html']
   const site = (width, height, scale) =>
     '<div style="width:' +
     Math.round(width * scale) +
@@ -57,15 +58,27 @@ export function proofPage(p, kind) {
     ')" src="data:text/html;base64,' +
     Buffer.from(page).toString('base64') +
     '"></iframe></div>'
-  const body = panel
-    ? `<div class="jury">${teams
-        .map((k, i) => {
-          const q = p.agency[k],
-            b = readBoard(q.board)
-          return `<article><h2>0${i + 1}</h2>${img('proposal-' + k + '.svg')}${sizes(q, b.ink, b.paper)}${sizes(q, b.paper, b.ink)}</article>`
-        })
-        .join('')}</div>`
-    : `<div class="review">
+  const body = single
+    ? page
+      ? '<div style="display:flex;gap:12px">' +
+        site(1360, 1700, 0.72) +
+        site(390, 1300, 0.93) +
+        '</div>'
+      : '<div style="height:1120px">' +
+        img(kind + '.svg').replace(
+          '<img',
+          '<img style="width:100%;height:100%;object-fit:contain"',
+        ) +
+        '</div>'
+    : panel
+      ? `<div class="jury">${teams
+          .map((k, i) => {
+            const q = p.agency[k],
+              b = readBoard(q.board)
+            return `<article><h2>0${i + 1}</h2>${img('proposal-' + k + '.svg')}${sizes(q, b.ink, b.paper)}${sizes(q, b.paper, b.ink)}</article>`
+          })
+          .join('')}</div>`
+      : `<div class="review">
     <article>${img('card-front.svg')}${sizes(d, d.ink, d.paper)}${sizes(d, d.paper, d.ink)}</article>
     <article>${img('illustration.svg')}</article>
     <article>${img('box-proof.svg') || img('app-icon.svg')}</article>
@@ -73,7 +86,7 @@ export function proofPage(p, kind) {
     <article>${img('campaign-02.svg')}</article>
     <article>${img('campaign-03.svg')}</article>
   </div><div class="bottom">${img('package-insert.svg') || img('social-wide.svg')}${img('box-sleeve.svg') || img('card-back.svg')}</div>`
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src data:; img-src data:; font-src data:; style-src 'unsafe-inline'"><style>*{box-sizing:border-box}body{margin:0;padding:20px;background:#edece9;font:18px system-ui}img{display:block;width:100%;height:auto}h2{margin:4px 0 14px}.jury,.review,.bottom{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.bottom{margin-top:16px;grid-template-columns:2fr 3fr}.sizes{height:96px;display:flex;align-items:center;justify-content:space-evenly}.jury article,.review article{min-width:0}</style><body>${body}${panel || !page ? '' : '<div style="display:flex;gap:16px;margin-top:16px">' + site(1360, 888, 0.72) + site(390, 684, 0.935) + '</div>'}</body></html>`
+  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src data:; img-src data:; font-src data:; style-src 'unsafe-inline'"><style>*{box-sizing:border-box}body{margin:0;padding:20px;background:#edece9;font:18px system-ui}img{display:block;width:100%;height:auto}.review article>img{max-height:510px;object-fit:contain}h2{margin:4px 0 14px}.jury,.review,.bottom{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}.bottom{margin-top:16px;grid-template-columns:2fr 3fr}.sizes{height:96px;display:flex;align-items:center;justify-content:space-evenly}.jury article,.review article{min-width:0}</style><body>${body}${single || panel || !page ? '' : '<div style="display:flex;gap:16px;margin-top:16px">' + site(1360, 888, 0.72) + site(390, 684, 0.935) + '</div>'}</body></html>`
 }
 // Render only validated local artwork. Use an isolated browser profile and never load client URLs.
 export async function renderProof(project, kind) {
@@ -96,7 +109,8 @@ export async function renderProof(project, kind) {
         '--hide-scrollbars',
         '--force-device-scale-factor=1',
         '--user-data-dir=' + join(dir, 'profile'),
-        '--window-size=' + (kind === 'jury' ? '1480,877' : '1400,2290'),
+        '--window-size=' +
+          (kind === 'jury' ? '1480,877' : kind === 'review' ? '1400,2290' : '1400,1270'),
         '--virtual-time-budget=1400',
         '--screenshot=' + image,
         pathToFileURL(path).href,

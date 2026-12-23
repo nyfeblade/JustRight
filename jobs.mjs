@@ -45,8 +45,8 @@ export function queue({ get, run, save }) {
         state.events.push({ role: info.role, attempt: info.attempt, provider })
         Object.assign(state, info, { provider })
       },
-      call: (i, text, signal) =>
-        run({ ...connection(i), text, search: b.search === true && i === 10 }, signal),
+      call: (i, text, signal, proof) =>
+        run({ ...connection(i), text, search: b.search === true && i === 10 }, signal, proof),
     })
       .then((result) => Object.assign(state, { status: 'complete', done: 10, rev: result.rev }))
       .catch((error) =>

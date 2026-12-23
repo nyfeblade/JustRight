@@ -13,7 +13,7 @@ The full studio runs 19 assignments in sequence. Each assignment can use the sam
 | 9–13 | Voice, identity, art direction, applications and launch leads | Develop the chosen proposal into writing rules, vector geometry, typography, imagery, customer copy and launch plan |
 | 14–16 | Packaging, digital product and campaign designers | Apply the identity to a box, web page and four weeks of creative |
 | 17 | Independent critic | Reviews the brief, execution, source data, production checks and sampled symbol |
-| 18 | Finishing director | Suggests up to 12 field changes while preserving the selected name and route |
+| 18 | Finishing director | Suggests up to 12 field changes across strategy, design, applications, packaging, web and campaign copy. The name, selection and tracked campaigns are protected. |
 | 19 | Release editor | Reviews the revised work and returns PASS or HOLD |
 
 The compact workflow runs the ten Workflow stages plus the finishing and release passes. It uses one creative director for the three directions and skips specialist work. **Creative pitches → New pitch round** keeps the strategy and name in a separate project while restarting creative development.
@@ -40,6 +40,16 @@ A complete project keeps the approved strategy and design. Running again fills m
 
 ## Quality review
 
-Eight automatic checks cover the distinctness of the routes, ink contrast, a 16-pixel sample of the mark, accent visibility, selected route consistency, signature length, headline length and common placeholders. The finishing pass rejects changes that introduce a new failed check. A failed check or HOLD marks a kit for attention.
+Each team works from the same strategy with a different visual assignment. One explores geometric construction, one explores an editorial metaphor and one tries a bold silhouette on dark paper. On a fresh full run, the director requests a correction if two teams deliver close variants or use the product name for a concept title.
 
-The agent receives structured data and a sampled silhouette. It cannot see every rendered proof. Review the actual outputs in Production. Brand artwork uses system fonts and a constrained SVG vocabulary. Campaign, website and print layouts use templates. Packaging proofs need printer dimensions, bleed, colour and material checks. Photography briefs describe shots. They do not include photographs.
+A complete full-studio kit has eleven automatic checks.
+
+- **Directions** compares motifs, distinctive accents, display families and mark silhouettes. Each pair needs an accent distance of at least 0.105 in OKLab. The studio samples even-odd fills on a 32 × 32 grid and flags a pair if its intersection covers more than 81% of the union. Compact runs skip this last test because they have no competing vector marks.
+- **Identity** checks ink contrast, occupancy at 16 px, accent visibility, preservation of the chosen colours and display face, and signature length.
+- **Applications** checks headline length and looks for common draft placeholders.
+
+The finishing pass rejects changes that introduce a new failure. A failed check or HOLD marks a kit for attention. These checks catch common regressions. They cannot establish originality, legibility in every context or buyer preference.
+
+On supported machines the automatic Codex workflow also sends [rendered sheets](agents.md#visual-review-with-codex) to four reviewers. Open **Review → Run log & changes** to see which assignments received artwork. The sheets cover a selection of assets. Inspect individual files in Production.
+
+Standalone vectors, HTML and CSS embed the selected bundled Latin typefaces with their licences. Older projects can still use system fonts. Some vector editors ignore embedded web fonts. Install the corresponding family before editing type in those tools. Artwork uses a constrained SVG vocabulary and campaign, website and print layouts use templates. Inserts and sleeve copy wrap into extra panels when required. Confirm dimensions, bleed, colour and materials with a printer. Photography briefs describe shots and do not include photographs.

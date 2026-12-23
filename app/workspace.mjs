@@ -21,7 +21,7 @@ export function checks(p, btn) {
        '</div>'
      : ''
  }
- ${d ? '<details><summary>Run log & changes</summary><p>' + d.log.map((l) => esc(l.role) + ' · ' + l.attempts).join('<br>') + '</p><p>' + d.edits.map(esc).join('<br>') + '</p></details>' : ''}`
+ ${d ? '<details><summary>Run log & changes</summary><p>' + d.log.map((l) => esc(l.role) + ' · ' + l.attempts + (l.visualProof ? ' · Render attached' : l.visualProof === false ? ' · Text only' : '')).join('<br>') + '</p><p>' + d.edits.map(esc).join('<br>') + '</p></details>' : ''}`
 }
 export function showcase(p, btn, current) {
   const files = assets(p),
@@ -49,10 +49,10 @@ export function showcase(p, btn, current) {
   return `<div class="row section"><h2>Production</h2><div>${btn('lab', 'Edit identity')} ${btn('bundle', 'All ' + count + ' files ↓', 'primary')}</div></div>
  <div class="gallery">
  <div class="feature-art" style="background:${d.ink};color:${d.paper};font-family:'${d.display}'">${mark(d)}<b>${esc(p.steps[2].name)}</b></div>
- ${art(files['illustration.svg'] ? 'illustration.svg' : 'sculpture.svg', d.secondary)}${art('repeat.svg', d.secondary)}
- ${art('campaign-01.svg', d.ink)}${art('campaign-02.svg', d.secondary)}${art('campaign-03.svg', d.accent)}
+ ${art(files['illustration.svg'] ? 'illustration.svg' : 'sculpture.svg', d.secondary)}${art('repeat.svg', d.paper)}
+ ${art('campaign-01.svg', d.ink)}${art('campaign-02.svg', d.paper)}${art('campaign-03.svg', d.paper)}
  </div>
- <div class="spread">${art('card-front.svg', d.ink)}${art('card-back.svg', d.secondary)}</div>
+ <div class="spread">${art('card-front.svg', d.ink)}${art('card-back.svg', d.paper)}</div>
  <div id="proofs" class="actions">${Object.entries(pages)
    .filter(([k]) => files[k])
    .map(([k, n]) => btn('proof:' + k, n, k === selected ? 'selected' : ''))

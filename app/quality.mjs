@@ -76,15 +76,7 @@ export function inspect(p) {
   function add(name, value, ok) {
     checks.push({ name, value, ok })
   }
-  if (s[3]) {
-    let directions = boards.map((k) => readBoard(s[3][k]))
-    add(
-      'Distinct routes',
-      directions.map((x) => x.title).join(' / '),
-      new Set(directions.map((x) => x.motif)).size === 3 &&
-        new Set(directions.map((x) => x.title.toLowerCase())).size === 3,
-    )
-  }
+  if (s[3]) checks.push(...directionChecks(p))
   if (d) {
     let r = ratio(d.ink, d.paper),
       bitmap = raster(d.mark)
@@ -102,8 +94,11 @@ export function inspect(p) {
     const route = readBoard(s[3][boards[['one', 'two', 'three'].indexOf(s[3].pick)]])
     add(
       'Selected direction',
-      route.title + ' · ' + route.display,
-      route.display === d.display && route.accent.toLowerCase() === d.accent.toLowerCase(),
+      routeTitle(s[3][boards[['one', 'two', 'three'].indexOf(s[3].pick)]], s[2]?.name) +
+        ' · ' +
+        route.display,
+      route.display === d.display &&
+        ['ink', 'paper', 'accent'].every((k) => route[k].toLowerCase() === d[k].toLowerCase()),
     )
     const words = s[4].line.split(/\s+/).length
     add('Signature line', words + ' words', words < 9)
@@ -119,4 +114,93 @@ export function inspect(p) {
     add('Headline', x.headline.split(/\s+/).length + ' words', x.headline.split(/\s+/).length < 10)
   }
   return checks
+}
+
+// OKLab distance in the same sRGB colour space used by our SVG and web exports.
+export function colourDistance(a, b) {
+  function lab(c) {
+    const [r, g, b] = c
+      .slice(1)
+      .match(/../g)
+      .map((v) => parseInt(v, 16) / 255)
+      .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+    const l = Math.cbrt(0.41222147 * r + 0.53633254 * g + 0.05144599 * b),
+      m = Math.cbrt(0.2119035 * r + 0.68069955 * g + 0.10739696 * b),
+      s = Math.cbrt(0.08830246 * r + 0.28171884 * g + 0.6299787 * b)
+    return [
+      0.21045426 * l + 0.79361779 * m - 0.00407205 * s,
+      1.9779985 * l - 2.42859221 * m + 0.45059371 * s,
+      0.02590404 * l + 0.78277177 * m - 0.80867577 * s,
+    ]
+  }
+  const x = lab(a),
+    y = lab(b)
+  return Math.hypot(...x.map((v, i) => v - y[i]))
+}
+export function shapeOverlap(a, b) {
+  const x = raster(a, 32).rows.join(''),
+    y = raster(b, 32).rows.join('')
+  let intersection = 0,
+    union = 0
+  for (let i = 0; i < x.length; i++) {
+    if (x[i] === '#' || y[i] === '#') union++
+    if (x[i] === '#' && y[i] === '#') intersection++
+  }
+  return intersection / Math.max(1, union)
+}
+export function differences(x, y) {
+  const a = readBoard(x.board),
+    b = readBoard(y.board),
+    issues = []
+  if (a.motif === b.motif) issues.push('use a different motif from ' + a.motif)
+  if (a.display === b.display) issues.push('choose a different display family from ' + a.display)
+  if (colourDistance(a.accent, b.accent) < 0.105)
+    issues.push('change hue substantially from ' + a.accent)
+  if (x.mark && y.mark && shapeOverlap(x.mark, y.mark) > 0.81)
+    issues.push('redraw the silhouette with different negative space')
+  return issues
+}
+export function routeTitle(raw, name) {
+  const v = readBoard(raw)
+  return v.title.toLowerCase() === name?.trim().toLowerCase() ? v.motif : v.title
+}
+export function directionChecks(p) {
+  const s = p.steps,
+    parts = boards.map((k, i) => ({
+      board: s[3][k],
+      mark: p.agency?.[['form', 'story', 'culture'][i]]?.mark,
+    }))
+  const names = parts.map((r) => routeTitle(r.board, s[2]?.name))
+  const compare = (fn) =>
+    [
+      [0, 1],
+      [1, 2],
+      [0, 2],
+    ].map(([i, j]) => fn(parts[i], parts[j]))
+  const result = [
+    {
+      name: 'Distinct routes',
+      value: names.join(' / '),
+      ok: new Set(parts.map((x) => readBoard(x.board).motif)).size === 3,
+    },
+  ]
+  const accents = compare((a, b) =>
+    colourDistance(readBoard(a.board).accent, readBoard(b.board).accent),
+  )
+  result.push({
+    name: 'Palette separation',
+    value: 'Closest accents · ' + Math.min(...accents).toFixed(3) + ' OKLab',
+    ok: Math.min(...accents) >= 0.105,
+  })
+  const type = parts.map((part) => readBoard(part.board).display)
+  result.push({ name: 'Type contrast', value: type.join(' / '), ok: new Set(type).size === 3 })
+  if (parts.every((part) => part.mark)) {
+    const overlap = Math.max(...compare((a, b) => shapeOverlap(a.mark, b.mark)))
+    result.push({
+      name: 'Silhouette separation',
+      value: 'Largest overlap · ' + Math.round(100 * overlap) + '%',
+      ok: overlap <= 0.81,
+    })
+  }
+  return result
 }

@@ -1,3 +1,4 @@
+import { typeCSS } from './type.mjs'
 import { shell, desk, tabs, icon } from './desk.mjs'
 import { designer } from './editor.mjs'
 import { teamNames, departments, roles, remaining, cleanPart, answer, task } from './agency.mjs'
@@ -42,7 +43,7 @@ function setBrand(q) {
   }
   document.title = brand.name + ' — Brand Studio'
   let fav = $('link[rel=icon]')
-  fav.href = 'data:image/svg+xml,' + encodeURIComponent(mark(d, d.accent))
+  fav.href = 'data:image/svg+xml,' + encodeURIComponent(mark(d, d.ink))
   for (let k of colors) document.documentElement.style.setProperty('--studio-' + k, d[k])
   document.documentElement.style.setProperty(
     '--studio-fg',
@@ -50,7 +51,7 @@ function setBrand(q) {
   )
   document.documentElement.style.setProperty(
     '--studio-mark',
-    ratio(d.accent, d.paper) >= 3 ? d.accent : d.ink,
+    ratio(d.ink, '#f5f4f0') >= 3 ? d.ink : d.paper,
   )
   document.documentElement.style.setProperty('--studio-display', '"' + d.display + '",sans-serif')
   document.documentElement.style.setProperty('--studio-body', '"' + d.body + '",sans-serif')
@@ -73,7 +74,7 @@ async function start() {
 const $ = (s) => document.querySelector(s),
   root = $('#root'),
   dialog = $('dialog')
-document.head.appendChild(document.createElement('style')).textContent = bookCSS
+document.head.appendChild(document.createElement('style')).textContent = typeCSS() + bookCSS
 let all = [],
   p,
   page = 'home',
@@ -233,7 +234,7 @@ function settings() {
             '</select></label>',
         )
         .join('') +
-      '</details><p>Running sends the brief and completed stages to the selected service. Account limits and charges may apply. Switching API providers clears the key.</p>' +
+      '</details><p>Running sends the brief and relevant stages to the selected service. Codex also receives locally rendered artwork for pitch selection and review when a compatible browser is available. Account limits and charges may apply. Switching API providers clears the key.</p>' +
       btn('connect', 'Save settings', 'primary') +
       '<hr><h3>Other agent hosts</h3><p>Register the bundled mcp.mjs as a Node stdio server. Keep Brand Studio running. Copy this entry into your host’s MCP settings and merge it with any existing servers.</p><pre>' +
       esc(JSON.stringify(config, null, 2)) +
@@ -255,7 +256,7 @@ let archiveView = false
 function home() {
   const projects = all.filter((q) => !!q.archived === archiveView)
   const archived = all.filter((q) => q.archived).length
-  let line = esc(brand.line).replace(/^(.+?[.!?]) (.+)$/, '$1<br><em>$2</em>')
+  let line = esc(brand.line)
   return `<div class="hero"><div><small>INDEPENDENT BRAND STUDIO</small><h1>${line}</h1><p>${esc(brand.intro)}</p>${btn('new', '＋ &nbsp; New project', 'primary')} ${btn('demo', 'See our brief ↗', 'ghost')}</div>${sculpture(brand.d)}</div>
  <div class="row section"><h2>${archiveView ? 'Archived' : 'Projects'} <sup>${projects.length}</sup></h2><div>${archived || archiveView ? btn('archiveView', archiveView ? 'Active projects' : 'Archived · ' + archived) : ''} ${btn('import', '↑ &nbsp; Import project')}</div></div>
  <div class="cards">${projects
@@ -265,9 +266,9 @@ function home() {
        first = q.id === seeds.first,
        example = q.id === seeds.sample,
        name = esc(q.steps[2]?.name || q.brief.product),
-       bg = first ? d.ink : example ? d.secondary : d.accent
-     let color = first ? d.paper : fg(bg),
-       preview = mark(d, first ? d.accent : color)
+       bg = first || !example ? d.ink : d.paper
+     let color = bg === d.ink ? d.paper : d.ink,
+       preview = mark(d, bg === d.ink ? d.paper : d.ink)
      if (!q.steps[5]) {
        let raw = q.steps[3]?.[boards[['one', 'two', 'three'].indexOf(q.steps[3]?.pick)]]
        if (raw) {

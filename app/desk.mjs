@@ -1,3 +1,5 @@
+import { widthEm } from './type.mjs'
+import { routeTitle } from './quality.mjs'
 import { esc as e, assets, mark, fg } from './design.mjs'
 import { rows, teams, ranking, roles, departments, teamNames, task, answer } from './agency.mjs'
 import { readBoard } from './core.mjs'
@@ -67,7 +69,7 @@ export function shell({ brand, page, p, all, provider, btn, title, content }) {
   const nav = (k, n) =>
     btn(k, icon(k) + '<span>' + n + '</span>', page === k ? 'side here' : 'side')
   return `<div class="app-shell"><div class="rail">
- ${btn('home', mark(brand.d) + e(brand.name), 'logo')}
+ ${btn('home', mark(brand.d) + '<span style="--word:' + widthEm(brand.name, brand.d.display).toFixed(3) + '">' + e(brand.name) + '</span>', 'logo')}
  <section>${nav('home', 'All projects')}${btn('search', icon('research') + 'Quick find <kbd>⌘ K</kbd>', 'side')}</section>
  ${
    home
@@ -165,12 +167,20 @@ export function desk(p, page, btn) {
                 ';font-family:' +
                 b.display +
                 '"><small>' +
-                e(b.title) +
+                e(routeTitle(proposal.board, p.steps[2]?.name)) +
                 '</small>' +
-                mark(proposal, b.accent) +
+                mark(proposal, b.ink) +
                 '<b>' +
                 e(b.headline) +
-                '</b></div><section><small>' +
+                '</b></div><section><div class="pitch-key">' +
+                [b.ink, b.paper, b.accent]
+                  .map(
+                    (color) =>
+                      '<span style="background:' + color + '" title="' + color + '"></span>',
+                  )
+                  .join('') +
+                e(b.display) +
+                '</div><small>' +
                 e(roles[k][0]) +
                 '</small><h3>' +
                 (grades ? grades[i] + ' / 100' : 'Unscored') +
@@ -244,7 +254,12 @@ export function desk(p, page, btn) {
           : run('packaging', 'Design packaging'),
       ) +
       (a.packaging
-        ? `<div class="handoff"><div>${f['box-proof.svg']}</div><section><small>BOX CONCEPT / 01</small><h2>${e(a.packaging.face)}</h2><p>${e(a.packaging.back)}</p><hr><small>STOCK & FINISH</small><p>${e(a.packaging.finish)}</p><small>PRINT CHECKS</small><p>${e(a.packaging.proof)}</p>${get('print-notes.txt', 'Production notes ↓')}</section></div><div class="wide-art">${f['box-sleeve.svg']}</div><div class="spread"><div class="wide-art">${f['package-insert.svg']}</div><div class="white"><h3>Welcome insert</h3><p>${e(a.packaging.insert)}</p>${get('package-insert.svg', 'Insert ↓')}</div></div>`
+        ? `<div class="handoff"><div>${f['box-proof.svg']}</div><section><small>BOX CONCEPT / 01</small><h2>${e(a.packaging.face)}</h2><p>${e(a.packaging.back)}</p><hr><small>STOCK & FINISH</small><p>${e(a.packaging.finish)}</p><small>PRINT CHECKS</small><p>${e(a.packaging.proof)}</p>${get('print-notes.txt', 'Production notes ↓')}</section></div><div class="wide-art">${f['box-sleeve.svg']}</div><div class="spread"><div class="wide-art">${f['package-insert.svg']}</div><div class="white"><h3>Welcome insert</h3><p>${e(a.packaging.insert)}</p>${get('package-insert.svg', 'Insert ↓')}</div></div>${Object.keys(
+            f,
+          )
+            .filter((n) => /^((package-insert)|(box-back))-\d+\.svg$/.test(n))
+            .map((n) => '<div class="wide-art">' + f[n] + '</div>' + get(n, n + ' ↓'))
+            .join('')}`
         : empty('Create a box concept and welcome insert.'))
     )
   if (page === 'site' && !p.steps[7]) return empty('Complete Applications to create a website.')

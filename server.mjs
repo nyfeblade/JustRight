@@ -154,11 +154,11 @@ http
       res.setHeader('X-Frame-Options', 'DENY')
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'",
+        "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; object-src 'none'; base-uri 'none'",
       )
       if (req.method === 'GET') {
         if (req.url === '/health') {
-          res.end('justright-web-v3')
+          res.end('justright-web-v4')
           return
         }
         const f = req.url === '/' ? 'index.html' : req.url.slice(1)
@@ -168,6 +168,9 @@ http
             'style.css',
             'main.mjs',
             'core.mjs',
+            'type.mjs',
+            'type-data.mjs',
+            'packaging.mjs',
             'design.mjs',
             'demo.mjs',
             'visual.mjs',

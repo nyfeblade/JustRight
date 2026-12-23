@@ -30,14 +30,14 @@
       "architecture": "Use JustRight for the studio. Keep functional labels for Workflow, Brand book and Assets. Client exports lead with the client name. Reserve “Made with JustRight” for opt-in credits."
     },
     {
-      "one": "The sweet spot\nThree directions. One that fits.\nThe founder can recognise a good match before they can articulate why. Two bent strips frame a single round centre. Stack thick ink, red and pink paper shapes in a tactile still life. Use close-set bold sans with an italic serif aside. Pale pink carries the page, red picks out the decision. Risk — excessive pink can crowd the client's work.",
-      "two": "The proof desk\nHold it up to the light.\nSome founders want a slower, more critical eye. Warm ivory sheets, deep green ink and a translucent citron overlay. Set a large Georgia title above marginal notes and overlapping ovals. Photograph tracing paper against a window. Risk — it may feel like a publishing tool.",
-      "three": "Open plates\nSee how it all lines up.\nDesigners want to see the construction. Cobalt printing plates, cropped diagonal stripes and square registration marks on cool white. Use a monospaced face and a rigid modular grid. Risk — technical language puts first-time founders at a distance.",
+      "one": "The sweet spot\nThree directions. One that fits.\nThe founder can recognise a good match before they can articulate why. Two bent strips frame a single round centre. Stack thick ink, red and pink paper shapes in a tactile still life. Use close-set bold sans with a short supporting line. Pale pink carries the page, red picks out the decision. Risk — excessive pink can crowd the client's work.",
+      "two": "The proof desk\nHold it up to the light.\nSome founders want a slower, more critical eye. Warm ivory sheets, deep green ink and a translucent citron overlay. Set a large Newsreader title above marginal notes and overlapping ovals. Photograph tracing paper against a window. Risk — it may feel like a publishing tool.",
+      "three": "Open plates\nSee how it all lines up.\nDesigners want to see the construction. Cobalt printing plates, cropped diagonal stripes and square registration marks on cool white. Use a wide display face and a rigid modular grid. Risk — technical language puts first-time founders at a distance.",
       "pick": "one",
       "rationale": "The sweet spot gives the name a physical explanation. Its three shapes still work in a single colour at tab size and can be built with simple paths. The proof desk needs careful paper photography. Open plates scales well, but its technical voice is less inviting. Keep the studio palette outside client artwork.",
-      "boardOne": "The sweet spot | Three directions. One that fits. | Arial | #211d1b | #ffddd9 | #f44325 | Fit",
-      "boardTwo": "The proof desk | Hold it up to the light. | Georgia | #163e34 | #f3efd9 | #c7e956 | Orbit",
-      "boardThree": "Open plates | See how it all lines up. | Courier New | #132145 | #e4ebff | #2453ed | Stack"
+      "boardOne": "The sweet spot | Three directions. One that fits. | Bricolage Grotesque | #211d1b | #fffcf6 | #f44325 | Fit",
+      "boardTwo": "The proof desk | Hold it up to the light. | Newsreader | #163e34 | #f3efd9 | #c7e956 | Orbit",
+      "boardThree": "Open plates | See how it all lines up. | Unbounded | #132145 | #e4ebff | #2453ed | Stack"
     },
     {
       "line": "Three directions. One that fits.",
@@ -55,10 +55,10 @@
       "accent": "#f44325",
       "secondary": "#ffddd9",
       "neutral": "#e9e6dc",
-      "display": "Arial",
-      "body": "Arial",
-      "type": "Set JustRight in bold Arial with −0.06 em spacing. Use close-set 72/70 headlines on desktop and 40/40 on mobile. One short phrase can be set in Georgia italic. Use Arial or a system sans at 16/24 for reading and monospace for numbers.",
-      "color": "Use warm white for the workspace, petal pink for the studio cover and vermilion for the mark. Set text in dark roast on white or pink. Keep small red type off pink and reserve colour-heavy spreads for studio material.",
+      "display": "Bricolage Grotesque",
+      "body": "DM Sans",
+      "type": "Use Bricolage Grotesque Bold with close spacing for the name and headlines. Use DM Sans Regular for reading, instructions and controls.",
+      "color": "Set text and marks in dark roast on warm paper or reverse them on dark roast. Use petal pink for the illustration and vermilion for small graphic details.",
       "layout": "A 12-column desk, 8 px spacing and 16 px corner radii. Use a pair of opposing corners to frame a selection. Stack the hero and use full-width project cards at narrow widths. Preserve the colours and type inside each client proof."
     },
     {
@@ -113,25 +113,25 @@
       "references": "S1 and S2 describe the software. Market observations are untested hypotheses."
     },
     "form": {
-      "board": "The sweet spot | Three directions. One that fits. | Arial | #211d1b | #ffddd9 | #f44325 | Fit",
+      "board": "The sweet spot | Three directions. One that fits. | Bricolage Grotesque | #211d1b | #fffcf6 | #f44325 | Fit",
       "mark": "M3 65 V42 C3 20 20 3 42 3 H65 V26 H42 C33 26 26 33 26 42 V65 Z M97 35 V58 C97 80 80 97 58 97 H35 V74 H58 C67 74 74 67 74 58 V35 Z M65 50 C65 58.3 58.3 65 50 65 C41.7 65 35 58.3 35 50 C35 41.7 41.7 35 50 35 C58.3 35 65 41.7 65 50 Z",
-      "idea": "The founder can recognise a good match before they can articulate why. Two bent strips frame a single round centre. Stack thick ink, red and pink paper shapes in a tactile still life. Use close-set bold sans with an italic serif aside. Pale pink carries the page, red picks out the decision. Risk — excessive pink can crowd the client's work.",
+      "idea": "The founder can recognise a good match before they can articulate why. Two bent strips frame a single round centre. Stack thick ink, red and pink paper shapes in a tactile still life. Use close-set bold sans with a short supporting line. Pale pink carries the page, red picks out the decision. Risk — excessive pink can crowd the client's work.",
       "copy": "Three directions. One that fits.",
       "risk": "Can compete with client work.",
       "trial": "Test recognition at tab size."
     },
     "story": {
-      "board": "The proof desk | Hold it up to the light. | Georgia | #163e34 | #f3efd9 | #c7e956 | Orbit",
+      "board": "The proof desk | Hold it up to the light. | Newsreader | #163e34 | #f3efd9 | #c7e956 | Orbit",
       "mark": "M50 3 C85 3 97 33 97 50 C97 80 77 97 50 97 C23 97 3 80 3 50 C3 25 20 3 50 3 Z M24 55 Q24 82 50 82 Q76 82 76 55 Z M23 42 H77 Q75 18 50 18 Q25 18 23 42 Z",
-      "idea": "Some founders want a slower, more critical eye. Warm ivory sheets, deep green ink and a translucent citron overlay. Set a large Georgia title above marginal notes and overlapping ovals. Photograph tracing paper against a window. Risk — it may feel like a publishing tool.",
+      "idea": "Some founders want a slower, more critical eye. Warm ivory sheets, deep green ink and a translucent citron overlay. Set a large Newsreader title above marginal notes and overlapping ovals. Photograph tracing paper against a window. Risk — it may feel like a publishing tool.",
       "copy": "Hold it up to the light.",
       "risk": "Relies on consistent art direction.",
       "trial": "Try a one-colour print proof."
     },
     "culture": {
-      "board": "Open plates | See how it all lines up. | Courier New | #132145 | #e4ebff | #2453ed | Stack",
+      "board": "Open plates | See how it all lines up. | Unbounded | #132145 | #e4ebff | #2453ed | Stack",
       "mark": "M2 15 H67 L98 31 H33 Z M2 42 H67 L98 58 H33 Z M2 69 H67 L98 85 H33 Z",
-      "idea": "Designers want to see the construction. Cobalt printing plates, cropped diagonal stripes and square registration marks on cool white. Use a monospaced face and a rigid modular grid. Risk — technical language puts first-time founders at a distance.",
+      "idea": "Designers want to see the construction. Cobalt printing plates, cropped diagonal stripes and square registration marks on cool white. Use a wide display face and a rigid modular grid. Risk — technical language puts first-time founders at a distance.",
       "copy": "See how it all lines up.",
       "risk": "May feel too technical.",
       "trial": "Compare shelf visibility at three metres."

@@ -44,8 +44,12 @@ async function main() {
       signal: controller.signal,
       agency: !options.includes('--compact'),
       budget: Number(arg('limit') || (options.includes('--compact') ? 16 : 28)),
-      call: (_, text, signal) =>
-        run({ provider, model: arg('model'), key: process.env.BRAND_STUDIO_KEY, text }, signal),
+      call: (_, text, signal, proof) =>
+        run(
+          { provider, model: arg('model'), key: process.env.BRAND_STUDIO_KEY, text },
+          signal,
+          proof,
+        ),
       save: (p) => {
         const tmp = path.join(folder, '.checkpoint')
         fs.writeFileSync(tmp, JSON.stringify(p, null, 2), { mode: 0o600 })

@@ -49,3 +49,11 @@ Specialist roles are `market`, `form`, `story`, `culture`, `jury`, `packaging`, 
 For example, ask the host to “Create a project from this brief. Complete all ten assignments, choose the strongest direction, inspect the kit and return the brand book.” The connected agent can complete each assignment itself. MCP never starts billed provider calls in the server. Automatic repairs are available via Build my brand or the build command.
 
 The [skill](../brand-studio/SKILL.md) and its scripts folder work together for skill-aware hosts. The shell bridge uses the same local API. Refresh the app after an agent writes to a project.
+
+## Visual review with Codex
+
+The automatic director in the web app and CLI detects Chrome, Edge or Chromium at common installation paths. For other installations set `BRAND_STUDIO_BROWSER` to the absolute path of a trusted Chromium-based executable before starting the studio. Use `BRAND_STUDIO_BROWSER=off` to disable proof rendering. The signed-in Codex CLI and selected hosted model must support `--image` attachments.
+
+During selection the panel receives a PNG sheet showing the three actual proposals and positive and reversed marks at 16, 24 and 48 pixels. The critic and finishing director see selected production artwork, including desktop and phone website previews when available. The release editor gets a fresh render after revisions. Compact builds skip the panel. Each sheet is generated locally in a temporary browser profile. The renderer loads embedded artwork and fonts and sends the resulting image to Codex with the assignment.
+
+Inspect `delivery.log` in project.json. A true `visualProof` indicates an attached image. False indicates a text-only review, including when rendering fails, the browser is disabled or the role uses another adapter. Unrelated assignments omit the field. A provider error while accepting an image stops the run. Resume from the saved checkpoint with a compatible model or disable the renderer.

@@ -6,7 +6,7 @@ Give the studio a product brief. Three creative teams propose a direction and dr
 
 [Start locally](#start-locally) · [Agent connections](docs/agents.md) · [Studio guide](docs/studio.md) · [Forma handoff](docs/forma.md) · [Contribute](CONTRIBUTING.md) · [MIT](LICENSE)
 
-![The JustRight project library with a vermilion sculptural mark and two example brands](docs/studio.png)
+![The JustRight project library with a mark construction grid and two example brands](docs/studio.png)
 
 ## Start locally
 
@@ -32,6 +32,8 @@ Explore **JustRight** to see the studio's own identity or **Rove** for a fiction
 4. Open **Creative pitches** to inspect the alternatives. Choosing another direction creates a copy once later work exists. **Review** lists checks, the critique and outstanding work.
 5. Open **Production** for the finished visuals and live proofs. Use **Asset library** for individual files or **Export** for the full ZIP, including the brief and research notes.
 
+Automatic Codex builds can review rendered artwork, including 16 px marks, using an installed Chromium browser. [Configure visual review or turn it off](docs/agents.md#visual-review-with-codex). Review shows which assignments received images.
+
 ![Three original marks, typography studies and weighted scorecards](docs/directions.png)
 
 ## What you get
@@ -41,7 +43,7 @@ The included JustRight project generates **66 files**. The count varies by compl
 | Workspace | Outputs |
 | --- | --- |
 | Research and strategy | Source notes, competitor and buyer tables, positioning, naming, voice, claim checks and interview guide |
-| Creative pitches | Three vector proposals, independent scoring and a reasoned selection |
+| Creative pitches | Three vector proposals with distinct silhouettes, palettes and type, weighted scoring and a reasoned selection |
 | Identity lab | Editable SVG paths, type, five semantic colours, a signature line, application previews and undo/redo |
 | Production | Lockups, wordmark, icon, avatar, pattern, illustration, motion study, cards, letterhead and presentation |
 | Packaging | Box proof, sleeve artwork, insert, materials and print notes |
@@ -73,4 +75,4 @@ The studio can make the creative decisions, revise the work and prepare the kit 
 
 Projects and revisions live in the ignored `projects/` folder. Running an agent sends relevant project content to that provider. Only connect trusted clients. Keep the server on a trusted computer. Read the [security notes](SECURITY.md) before using confidential briefs.
 
-Run `npm test` for offline tests, or follow the [browser test instructions](CONTRIBUTING.md). Code is available under the [MIT license](LICENSE). The bundled [DM Sans](docs/DM-Sans-LICENSE.txt) and [Instrument Serif](docs/Instrument-Serif-LICENSE.txt) fonts retain their SIL Open Font Licenses.
+Run `npm test` for offline tests, or follow the [browser test instructions](CONTRIBUTING.md). Code is available under the [MIT license](LICENSE). The bundled [DM Sans](docs/DM-Sans-LICENSE.txt) and [Instrument Serif](docs/Instrument-Serif-LICENSE.txt) interface fonts and [nine Latin variable fonts for brand work](app/type-data.mjs) retain their SIL Open Font Licenses.

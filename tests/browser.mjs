@@ -45,6 +45,10 @@ try {
   ])
   await p.goto('http://localhost:' + port)
   await wait('.hero')
+  const families = await p.evaluate(async () =>
+    (await document.fonts.load('700 24px "Bricolage Grotesque"')).map((face) => face.status),
+  )
+  assert.ok(families.includes('loaded'), 'The bundled display face must render offline')
   await click('role:12')
   await wait('dialog h2')
   await p.click('dialog [data-a=settings]')
@@ -70,6 +74,7 @@ try {
     ]) {
       if (width <= 940) await click('menu')
       await click(k)
+      if (k === 'pitches') assert.equal(await p.locator('.pitch-key span').count(), 9)
       assert.equal(
         await p.evaluate(() => document.documentElement.scrollWidth),
         width,

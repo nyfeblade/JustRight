@@ -32,7 +32,7 @@ export function forma(p) {
   })
   const light = theme(d.ink, d.paper),
     dark = theme(d.paper, d.ink)
-  const serif = /Georgia|Times/.test(d.display)
+  const serif = /Georgia|Times|Fraunces|Newsreader/.test(d.display)
   const node = (id, type, parent, x, y, w, h, props = {}) => ({
     id,
     type,
@@ -69,7 +69,7 @@ export function forma(p) {
       node('tile', 'component', null, 0, 240, 320, 200, { bindings: { fill: 'color.paper' } }),
       node('tileMark', 'path', 'tile', 22, 20, 46, 46, {
         ...symbol,
-        bindings: { fill: 'color.accent' },
+        bindings: { fill: 'color.ink' },
       }),
       node('tileTitle', 'text', 'tile', 22, 88, 276, 100, {
         slot: 'headline',
@@ -98,7 +98,7 @@ export function forma(p) {
       node('logo' + i, 'path', parent, 24, 28, 42, 42, { ...symbol, fill: '$ink' }),
       text('name' + i, parent, 79, 32, 285, 43, name, 25, display),
       node('art' + i, 'rect', parent, 24, 98, 342, 255, {
-        fill: i ? '$ink' : '$secondary',
+        fill: i ? '$ink' : '$paper',
         radius: 22,
       }),
       node('hero' + i, 'path', parent, 93, 123, 204, 204, {

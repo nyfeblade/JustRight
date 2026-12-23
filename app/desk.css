@@ -2347,3 +2347,138 @@ dialog .team b {
 #model-field[hidden] {
   display: none;
 }
+.system-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  background: white;
+  overflow: auto;
+  padding: 9px 12px;
+  gap: 3px;
+  border-bottom: 1px solid var(--hair);
+}
+.system-tabs button {
+  padding: 8px 12px;
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.system-tabs button[aria-pressed='true'] {
+  background: #efeee9;
+}
+.kit-cover {
+  display: flex;
+  align-items: center;
+  gap: 6%;
+  min-height: 235px;
+}
+.kit-cover svg {
+  margin: 0;
+  flex-shrink: 0;
+}
+.kit-cover small {
+  color: inherit;
+  opacity: 0.8;
+}
+.kit h2 {
+  font-size: clamp(25px, 3.5cqw, 48px);
+  text-wrap: balance;
+  line-height: 1.02;
+  margin-bottom: 0;
+}
+.kit-inks {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  border-radius: 0;
+}
+.kit-inks button {
+  font: 12px/1.55 monospace;
+  border: none;
+  padding: 20px 1px;
+  text-align: center;
+  border-radius: 0;
+  min-width: 0;
+}
+.kit-type small {
+  letter-spacing: 0.06em;
+  font: 500 12px DM;
+  text-transform: uppercase;
+}
+.kit-copy {
+  margin: 5%;
+}
+.kit-copy p,
+.kit details p {
+  max-width: 70ch;
+  line-height: 1.6;
+  color: #504d48;
+}
+.kit input,
+.kit textarea {
+  font: 14px/1.5 DM;
+  border: 1px solid var(--hair);
+  border-radius: 6px;
+  padding: 7px 10px;
+  margin: 4px 0;
+}
+.kit .token-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 16% 72px 18px;
+  gap: 6px;
+  align-items: center;
+  margin: 0;
+  border-top: 1px solid var(--hair);
+  font: 13px DM;
+  overflow-wrap: anywhere;
+}
+.token-row i {
+  height: 7px;
+  min-width: 1px;
+}
+.weight-row {
+  display: flex;
+  gap: 20px;
+}
+.weight-row label {
+  flex: 1;
+}
+.weight-row input {
+  display: block;
+}
+.kit-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+}
+@container (max-width:660px) {
+  .kit-inks button {
+    font-size: 10px;
+  }
+  .kit-cover {
+    min-height: 175px;
+  }
+  .kit-cover svg {
+    width: 17%;
+  }
+  .system-tabs {
+    flex-wrap: wrap;
+    padding: 6px;
+  }
+  .system-tabs button {
+    font-size: 12px;
+    padding: 7px;
+  }
+  .kit {
+    max-height: none;
+  }
+  .kit-type {
+    gap: 4px;
+  }
+  .kit-type > div {
+    font-size: 24px;
+  }
+  .kit-type small {
+    display: block;
+    margin-top: 10px;
+  }
+}

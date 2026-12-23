@@ -6,22 +6,36 @@ import { handoff } from './production.mjs'
 const words = (n) => n.replaceAll('-', ' ').replace(/^\w/, (s) => s.toUpperCase())
 const action = (id, label, primary = false) =>
   '<button data-tool="' + id + '"' + (primary ? ' class="primary"' : '') + '>' + label + '</button>'
-const systemView = (p, system) => {
-  if (!system) return ''
-  const d = p.steps[5]
-  const tokens = (key) =>
-    Object.entries(system[key])
-      .map(([k, v]) => `<div><span>${e(k)}</span><b>${v} px</b></div>`)
+const guidance = [
+  'idea',
+  'grid',
+  'responsive',
+  'imagery',
+  'voice',
+  'interaction',
+  'motion',
+  'accessibility',
+  'governance',
+]
+const systemView = (p, system, tab) => {
+  const d = p.steps[5],
+    w = weights(p)
+  const tokens = (k) =>
+    Object.entries(system[k])
+      .map(
+        ([name, v]) =>
+          `<label class="token-row"><span>${e(name)}</span><i style="width:${Math.min(100, v)}%;background:${d.ink}"></i><input type="number" min="0" max="5000" step="any" data-token="${k}" data-key="${e(name)}" aria-label="${e(k + ' ' + name)}" value="${v}"> px</label>`,
+      )
       .join('')
-  return `<section class="kit">
- <div class="kit-cover" style="color:${d.ink};background:${d.paper}">${mark(d)}<div><small>DESIGN SYSTEM / ${e(p.steps[2].name)}</small><h2 style="font-family:'${d.display}';font-weight:${weights(p).display}">${e(system.idea)}</h2></div></div>
- <div class="kit-inks">${['ink', 'paper', 'accent', 'secondary', 'neutral'].map((k) => `<div style="background:${d[k]};color:${fg(d[k])}">${words(k)}<br>${d[k]}</div>`).join('')}</div>
- <div class="kit-type">${['display', 'body'].map((k) => `<div style="font-family:'${d[k]}';font-weight:${weights(p)[k]}">Aa 01 <br>${d[k]} ${weights(p)[k]}</div>`).join('')}</div>
- <div class="kit-grid">${['scale', 'space', 'radius', 'breakpoints'].map((k) => `<div><h3>${words(k)}</h3>${tokens(k)}</div>`).join('')}</div>
- ${['grid', 'responsive', 'imagery', 'voice', 'interaction', 'motion', 'accessibility', 'governance'].map((k) => `<details><summary>${words(k)}</summary><p>${e(system[k])}</p></details>`).join('')}
- <h3>Component specifications</h3>
- ${system.components.map((c) => `<details><summary>${e(c.name)}</summary>${['anatomy', 'states', 'usage'].map((k) => `<p><b>${words(k)}</b><br>${e(c[k])}</p>`).join('')}</details>`).join('')}
- </section>`
+  const summary = `<div class="kit-cover" style="color:${d.ink};background:${d.paper}">${mark(d)}<div><small>DESIGN SYSTEM / ${e(p.steps[2].name)}</small><h2 style="font-family:'${d.display}';font-weight:${w.display}">${e(p.steps[4].line)}</h2></div></div>
+ <div class="kit-inks">${['ink', 'paper', 'accent', 'secondary', 'neutral'].map((k) => `<button data-a="colour:${d[k]}" style="background:${d[k]};color:${fg(d[k])}" title="Copy ${k}">${words(k)}<br>${d[k]}</button>`).join('')}</div>
+ <div class="kit-type">${['display', 'body'].map((k) => `<div><small>${words(k)} · ${w[k]}</small><div style="font-family:'${d[k]}';font-weight:${w[k]}">${d[k]}</div></div>`).join('')}</div>
+ <div class="kit-copy"><h3>Art direction</h3><p>${e(system.idea)}</p></div>`
+  const tokensPanel = `<div class="kit-copy"><h3>Type weights</h3><div class="weight-row">${['display', 'body'].map((k) => `<label>${d[k]}<input type="number" min="100" max="1000" data-weight="${k}" value="${w[k]}"></label>`).join('')}</div><p>Weights follow the range of each font. Hand-set styles on individual pages take precedence.</p></div>
+ <div class="kit-grid">${['scale', 'space', 'radius', 'breakpoints'].map((k) => `<div><h3>${words(k)}</h3>${tokens(k)}</div>`).join('')}</div>`
+  const spec = `<div class="kit-copy"><h3>${system.components.length} components</h3><p>Open a component to edit its anatomy, states or usage. Save a revision to update the exported specification.</p></div>${system.components.map((c, i) => `<details data-component="${i}"><summary>${e(c.name)}</summary>${['name', 'anatomy', 'states', 'usage'].map((k) => `<label>${words(k)}<textarea data-field="${k}" rows="${k === 'name' ? 1 : 4}">${e(c[k])}</textarea></label>`).join('')}</details>`).join('')}`
+  const rules = `<div class="kit-copy"><h3>Design guidelines</h3></div>${guidance.map((k, i) => `<details data-rule="${i}"><summary>${words(k)}</summary><p>${e(system[k])}</p><button data-rule-edit="${i}">Edit guidance</button></details>`).join('')}`
+  return `<section class="kit"><div class="system-tabs">${['Overview', 'Tokens', 'Components', 'Guidelines'].map((v, i) => `<button data-system-tab="${i}" aria-pressed="${i === tab}">${v}</button>`).join('')}</div>${[summary, tokensPanel, spec, rules][tab]}</section>`
 }
 export function layouts(p, focus, tools) {
   const { btn, agent, api, connection, save, go, toast, download, modal } = tools
@@ -62,7 +76,8 @@ export function layouts(p, focus, tools) {
       stage = $('.canvas-stage'),
       history = [],
       future = []
-    let last = input.value,
+    let section = 0,
+      last = input.value,
       active = 0,
       cancel
     root.onkeydown = (ev) => {
@@ -88,7 +103,7 @@ export function layouts(p, focus, tools) {
           ...p,
           agency: saveDesign(p, group, name === 'system' ? value : { [name]: value }, only),
         }
-        if (name === 'system') stage.innerHTML = systemView(candidate, value)
+        if (name === 'system') paintSystem(candidate, value)
         else {
           const content = vector
             ? drawVector(candidate, name, value, true, 0, true).svg
@@ -179,18 +194,52 @@ export function layouts(p, focus, tools) {
             }),
         )
     }
+    function paintSystem(candidate, value) {
+      const position = $('.kit')?.scrollTop || 0
+      const open = [...stage.querySelectorAll('details[open]')].map(
+        (el) => el.dataset.component ?? el.dataset.rule,
+      )
+      stage.innerHTML = systemView(candidate, value, section)
+      stage.querySelectorAll('details').forEach((el) => {
+        if (open.includes(el.dataset.component ?? el.dataset.rule)) el.open = true
+      })
+      $('.kit').scrollTop = position
+      stage.querySelectorAll('[data-system-tab]').forEach(
+        (el) =>
+          (el.onclick = () => {
+            section = Number(el.dataset.systemTab)
+            stage.replaceChildren()
+            paintSystem(candidate, value)
+          }),
+      )
+      stage.querySelectorAll('[data-rule-edit]').forEach(
+        (el) =>
+          (el.onclick = () => {
+            active = Number(el.dataset.ruleEdit)
+            systemEditor(value)
+            $('#system-edit').focus()
+          }),
+      )
+      stage.querySelectorAll('input,textarea').forEach(
+        (el) =>
+          (el.onchange = () => {
+            if (!el.reportValidity() || !el.value.trim()) {
+              feedback('Enter a valid value.', true)
+              return
+            }
+            const next = structuredClone(value)
+            if (el.dataset.weight) {
+              next.weights = weights(candidate)
+              next.weights[el.dataset.weight] = +el.value
+            } else if (el.dataset.token) next[el.dataset.token][el.dataset.key] = +el.value
+            else
+              next.components[+el.closest('details').dataset.component][el.dataset.field] = el.value
+            set(next)
+          }),
+      )
+    }
     function systemEditor(value) {
-      const keys = [
-        'idea',
-        'grid',
-        'responsive',
-        'imagery',
-        'voice',
-        'interaction',
-        'motion',
-        'accessibility',
-        'governance',
-      ]
+      const keys = guidance
       const layers = $('#layers')
       layers.innerHTML =
         '<label>System guidance<select id="layer-select">' +

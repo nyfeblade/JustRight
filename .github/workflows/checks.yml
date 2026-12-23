@@ -9,10 +9,10 @@ jobs:
         node: [22, 24]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: ${{ matrix.node }}
       - run: npm test
@@ -20,3 +20,9 @@ jobs:
         run: BRAND_STUDIO_AGENT="$PWD/tests/fixture.mjs" node cli.mjs build examples/brief.json exports --provider "Agent bridge"
       - name: Validate exported vectors
         run: python3 -c "import glob, xml.etree.ElementTree as ET; [ET.parse(file) for file in glob.glob('exports/*.svg')]"
+      - name: Check the web app in Chrome at four viewport widths
+        if: matrix.node == 24
+        timeout-minutes: 3
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts playwright-core@1.66.1
+          BROWSER_PATH="$(command -v google-chrome)" npm run test:browser

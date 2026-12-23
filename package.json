@@ -1,0 +1,16 @@
+{
+  "name": "justright-studio",
+  "version": "0.2.0",
+  "private": true,
+  "description": "An open-source agent studio for product branding and creative production",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node verify.mjs && node --test tests/*.test.mjs",
+    "build:mac": "sh desktop/build.sh",
+    "studio": "node cli.mjs"
+  }
+}

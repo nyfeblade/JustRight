@@ -1,0 +1,16 @@
+# Local briefs, snapshots, credentials and output
+/projects/
+/exports/
+/dist/
+*.local
+.env
+.env.*
+*.log
+*.pem
+*.key
+.DS_Store
+*.app/
+node_modules/
+coverage/
+test-results/
+playwright-report/

@@ -1,0 +1,106 @@
+{
+  "brief": {
+    "product": "Agent-powered brand studio",
+    "description": "An app that builds a brand around a product. Ten creative roles work from one evolving brief. A founder can use signed-in agents, hosted APIs or bring a chat. They can compare three directions, change any stage and export usable artwork, copy, a book and a launch plan.",
+    "audience": "Founders with a working product and no dedicated brand team. Also serve designers who want to direct agents and keep the source files.",
+    "evidence": "A working studio and its feature set. Treat user behavior and market demand as hypotheses. JustRight is a candidate name.",
+    "constraints": "Compare three naming options including JustRight. Keep client identities separate. Design for desktop, narrow screens, a tab icon and a printed book. Use hosted models. Avoid guarantees."
+  },
+  "steps": [
+    {
+      "audience": "A founder has a demo on Friday. The product works, but the site sounds like one company, the deck looks like another and the logo exists in a chat. They need to make one decision that travels across all three.",
+      "alternatives": "A familiar chat wins on speed and zero setup. A designer wins when original craft and judgment matter more than the deadline. Keeping the temporary name and default type wins when the team still expects the product to change.",
+      "evidence": "From the product brief — The studio stores shared decisions and exports editable files. The Friday demo is an illustrative buying occasion. Test whether reconciling disconnected drafts is a real cost for founders.",
+      "questions": "Bring your last launch page and the first draft of the pitch. Where did the words or visuals diverge? What did you copy between tools? Which decision took longest? If most interviewees already have a coherent system and only need illustration, lead with art direction and production instead.",
+      "segments": "Start with a founder sending the first link to a customer. They need a clear story and files they can change. A procurement team evaluating an existing trademark portfolio needs more governance than this studio provides."
+    },
+    {
+      "position": "For founders who need a product to look and sound like itself by launch, this is a working brand studio. One brief drives ten roles. The founder chooses a direction and carries it into actual files, even when they switch agents.",
+      "promise": "Choose your direction once. See it in every piece.",
+      "proof": "Three routes put the tradeoffs side by side. A shared brief takes the selected route into voice and design. Editable SVGs, tokens and copy let a team carry it forward. The studio checks contrast and legibility, then flags unresolved details.",
+      "principles": "Make the choice visible. Put the three routes on one surface.\nShow the consequence. Change the colour on a real wordmark.\nLeave an exit. Let a founder take the project, artwork and rules away together.",
+      "avoid": "Skip magic wands, robots and speed claims. The studio serves people who want to direct the work. Anyone expecting original photography, completed rights clearance or a guaranteed business outcome will need additional services.",
+      "messages": "Founder — Take one decision from the name to the landing page. Compare the boards before you commit.\nDesigner — Bring the files with you. The vectors and token values remain editable.\nDeveloper — Keep your current agent. The project moves via JSON or MCP."
+    },
+    {
+      "name": "JustRight",
+      "story": "Say it as two ordinary words, with the stress on right. It names the moment a founder recognises their product in the work. The capital R holds the words together at tab size. Pair the name with “brand studio” on first introduction.",
+      "options": "JustRight — Warm, quick to say and easy to connect to choosing between three options. A common phrase, so it needs a recognisable mark.\nProofroom — A concrete place for reviewing work. Strong for a design team, narrower for a founder choosing a strategy.\nThird Cut — Suggests editing. It implies the third idea always wins and could be a film tool.\nChoose JustRight for the language customers can use when explaining a decision.",
+      "screen": "Preliminary creative choice only. Check JustRight, Just Right and phonetic variants in software and creative services across target markets. Check search results, handles and domains before public use. Test the phrase with non-English speakers. No availability checks have been made.",
+      "architecture": "Use JustRight for the studio. Keep functional labels for Workflow, Brand book and Assets. Client exports lead with the client name. Reserve “Made with JustRight” for opt-in credits."
+    },
+    {
+      "one": "The sweet spot\nThree directions. One that fits.\nThe founder can recognise a good match before they can articulate why. Two bent strips frame a single round centre. Stack thick ink, red and pink paper shapes in a tactile still life. Use close-set bold sans with an italic serif aside. Pale pink carries the page, red picks out the decision. Risk — excessive pink can crowd the client's work.",
+      "two": "The proof desk\nHold it up to the light.\nSome founders want a slower, more critical eye. Warm ivory sheets, deep green ink and a translucent citron overlay. Set a large Georgia title above marginal notes and overlapping ovals. Photograph tracing paper against a window. Risk — it may feel like a publishing tool.",
+      "three": "Open plates\nSee how it all lines up.\nDesigners want to see the construction. Cobalt printing plates, cropped diagonal stripes and square registration marks on cool white. Use a monospaced face and a rigid modular grid. Risk — technical language puts first-time founders at a distance.",
+      "pick": "one",
+      "rationale": "The sweet spot gives the name a physical explanation. Its three shapes still work in a single colour at tab size and can be built with simple paths. The proof desk needs careful paper photography. Open plates scales well, but its technical voice is less inviting. Keep the studio palette outside client artwork.",
+      "boardOne": "The sweet spot | Three directions. One that fits. | Arial | #211d1b | #ffddd9 | #f44325 | Fit",
+      "boardTwo": "The proof desk | Hold it up to the light. | Georgia | #163e34 | #f3efd9 | #c7e956 | Orbit",
+      "boardThree": "Open plates | See how it all lines up. | Courier New | #132145 | #e4ebff | #2453ed | Stack"
+    },
+    {
+      "line": "Three directions. One that fits.",
+      "pitch": "Bring a product and a few things you know about its buyers. Choose a direction, then take the words, artwork and launch plan with you.",
+      "voice": "Name the choice first. Say which piece of the brief it answers. End with an action the reader can see on screen.",
+      "lexicon": "“Choose this direction” in place of “Activate concept”. “Edit identity” in place of “Optimise brand DNA”. When something fails, name the field and show a correction.",
+      "moments": "Welcome — What are you building?\nWaiting — The design director is drawing the mark.\nSupport — The text is hard to read on this background. Try darker ink.\nHandoff — Here’s the kit. Keep the project file so you can return to it.",
+      "manifesto": "You know the feeling. A name looks good on the page, but you hesitate when you say it out loud. A colour feels right on the box and disappears on a phone. Put the options next to each other. Try them where they’ll live. Keep the one you can explain."
+    },
+    {
+      "mark": "M3 65 V42 C3 20 20 3 42 3 H65 V26 H42 C33 26 26 33 26 42 V65 Z M97 35 V58 C97 80 80 97 58 97 H35 V74 H58 C67 74 74 67 74 58 V35 Z M65 50 C65 58.3 58.3 65 50 65 C41.7 65 35 58.3 35 50 C35 41.7 41.7 35 50 35 C58.3 35 65 41.7 65 50 Z",
+      "symbol": "The Fit mark. Two opposing corners hold a circle in place. The three pieces stand for the three proposals. The centre is the decision. Leave one dot diameter of space around a free-standing mark and half a dot beside the wordmark. Minimum 16 px. Keep the gaps open. Use a solid silhouette at small sizes.",
+      "ink": "#211d1b",
+      "paper": "#fffcf6",
+      "accent": "#f44325",
+      "secondary": "#ffddd9",
+      "neutral": "#e9e6dc",
+      "display": "Arial",
+      "body": "Arial",
+      "type": "Set JustRight in bold Arial with −0.06 em spacing. Use close-set 72/70 headlines on desktop and 40/40 on mobile. One short phrase can be set in Georgia italic. Use Arial or a system sans at 16/24 for reading and monospace for numbers.",
+      "color": "Use warm white for the workspace, petal pink for the studio cover and vermilion for the mark. Set text in dark roast on white or pink. Keep small red type off pink and reserve colour-heavy spreads for studio material.",
+      "layout": "A 12-column desk, 8 px spacing and 16 px corner radii. Use a pair of opposing corners to frame a selection. Stack the hero and use full-width project cards at narrow widths. Preserve the colours and type inside each client proof."
+    },
+    {
+      "concept": "Die-cut three pieces from thick coloured stock. Show them aligned from the front and slightly apart from the side. Use a small hard shadow to reveal depth.",
+      "shoot": "A tabletop in petal pink. Set the two corner pieces around a disc. Use a long lens from above, hard daylight from upper left and one white bounce card. Keep the cut edges crisp. No laptop or hands in the wide frame.",
+      "hero": "Wide studio still life, pale blush seamless ground, two opposing vermilion right-angle bends with soft outer radii framing a matching circular disc, precision-cut stacks of dense red paper with dark red edges, tilted overhead view, low afternoon shadow to the right, composition on right half, tactile matte finish, no text.",
+      "detail": "Vertical close-up of a stack of circular vermilion paper cutouts between two blush card edges, shallow focus on the fibres along the cut, warm-white surface, side light, quiet negative space, no lettering.",
+      "motion": "For an animated treatment, bring the corners together over 220 ms and settle the dot over 100 ms. For reduced motion show the assembled mark immediately. The first edition uses static artwork.",
+      "rights": "Use the editable vector source for the app. Photographs are future shot briefs. Keep licences or releases with commissioned media. The system font stack distributes no font files.",
+      "illustration": "M5 21 L64 4 L94 68 L35 93 Z M38 96 L95 70 V77 L38 100 Z | M15 27 L73 10 L99 66 L41 86 Z | M31 53 V46 Q31 31 45 31 H58 V39 H45 Q39 39 39 46 V53 Z M76 45 V52 Q76 67 62 67 H49 V59 H62 Q68 59 68 52 V45 Z M60 49 C60 58 47 58 47 49 C47 40 60 40 60 49 Z",
+      "alt": "A stack of black and vermilion proof cards with a white Fit mark."
+    },
+    {
+      "headline": "Three directions. One that fits.",
+      "intro": "Turn a product brief into a name, a visual identity and a launch plan with the agents you choose.",
+      "cta": "See the process",
+      "sections": "Start with the product\nTell the studio who buys it, what changes for them and which decisions are already made.\n\nCompare three directions\nLook at the words, typography and colours together. Choose the one you would put your name on.\n\nTake the kit\nExport the mark, design tokens, copy and brand book. Bring the project back when you have something new to sell.",
+      "touchpoint": "First project screen — What are you building? Put the product name first. Under it ask what the product does, who buys it and what has to stay. End with “Create project”.",
+      "social": "We gave our brand studio one brief. Brand yourself. See the three directions and the one we kept. Show all three boards, then the finished header and the exported mark at tab size.",
+      "subject": "Our first client was us",
+      "email": "Hello,\n\nWe put our own studio through the same process you can use for a product. One direction looked like a print shop. Another felt like a book. The one we kept comes down to three pieces of paper that fit together.\n\nOpen JustRight and look through the studio project. You can change a choice and see what happens to the work.\n\nThe JustRight team",
+      "featureOne": "Start with the product | Tell the studio who buys it, what changes for them and which decisions are already made.",
+      "featureTwo": "Compare three directions | Look at the words, typography and colours together. Choose the one you would put your name on.",
+      "featureThree": "Take the kit | Export the mark, design tokens, copy and brand book. Bring the project back when you have something new to sell.",
+      "campaign": "Start with one brief | Put three ideas side by side | Keep the one that fits",
+      "onboarding": "Describe your product and its buyer. | Let the studio build your identity. | Take the kit into your next launch."
+    },
+    {
+      "idea": "Our first client was us. Open the studio project to show the whole decision, including the two routes we passed over.",
+      "calendar": "One week before — Product lead checks exports and invites five founders to a moderated session.\nDay one — Designer publishes the three routes and the handoff after name and rights review. Product lead demonstrates a fresh brief.\nWeek two — Research lead compares session notes and checks where people stopped.",
+      "experiments": "Show five founders the three boards without the rationale. If fewer than four can explain how the routes differ, rewrite the boards. In a second round, ask five people to reuse the SVG and tokens. If more than one needs help, revise the handoff.",
+      "metrics": "In consented sessions, divide participants who export a kit they can open by participants who start a brief. Record time to first direction and where people ask for help. Track unintended agent calls as a guardrail with a target of zero. No tracking is bundled.",
+      "operations": "Design owns the mark and spacing. Product owns the sample brief and launcher. Archive the project and exported kit together at each release. Recheck onboarding after provider or stage changes.",
+      "schedule": "Day -7 | Product | Desktop | Test sample export | All files open\nDay -4 | Design | Showcase | Publishable screenshots | Sources confirmed\nDay 0 | Product | Repository | First release | Clones\nDay 2 | Research | Sessions | Five demos | First export rate\nDay 7 | Design | Review | Amend weak assets | Fewer blocked exports"
+    },
+    {
+      "verdict": "Ready for concept review. The studio case study demonstrates the process, from a provisional name through to editable files. Name clearance and audience testing are still open.",
+      "distinctiveness": "“Three directions” could describe many studios. The two corners holding one dot make the second half of the line visible, even without the name. Keep that relationship. Avoid using the mark as a generic badge on client work.",
+      "consistency": "The brief asks for choice across agents. The home page introduces the choice, the route boards make it concrete, and a shared project file carries the decision into production. The copy should say “the agents you choose” and identify the available connections clearly.",
+      "production": "Desktop and narrow browser proofs show the headline, symbol and first project clearly. Ink on paper measures 16.32 to 1. The small mark stays separated at 16, 24 and 40 px in the browser proof. Check actual print stock, target markets, accessibility with users and service compatibility before a public release.",
+      "edits": "Use the petal background and dark wordmark on the book cover. Reserve the solid red panel for large graphics. Name the three routes before giving the recommendation. Keep client identities out of the studio header unless explicitly applied."
+    }
+  ],
+  "note": ""
+}

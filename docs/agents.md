@@ -1,0 +1,47 @@
+# Connect your agents
+
+Keep the studio server running for the app and MCP. The standalone CLI runs independently. No local model runtime is needed. Provider choice is saved in browser storage. Keys, model ID and role overrides last for the current page session. The server receives the key for live requests. An active background run retains its connection until the run finishes. Restarting the server stops the job but keeps completed stages.
+
+| Connection | Configuration |
+| --- | --- |
+| Codex | Install and sign in to the Codex CLI. The adapter uses ephemeral read-only execution, ignores user configuration and disables subagents. Use a version supporting the flags in providers.mjs. |
+| Claude Code | Sign in to the Claude CLI. Runs use print mode without built-in tools, persistent sessions or external MCP configuration. |
+| OpenAI, Gemini, OpenRouter | Enter a model ID that supports the chat-completions request format and a provider key. |
+| Anthropic | Enter a Messages model ID and provider key. |
+| Custom | Set BRAND_STUDIO_ENDPOINT to a full HTTPS chat-completions URL before starting the server. Use a bearer key and a compatible model ID. |
+| Agent bridge | Set BRAND_STUDIO_AGENT to the absolute path of a trusted executable. It receives one UTF-8 assignment on stdin, an optional BRAND_STUDIO_MODEL environment value and the server process environment. It must call your hosted agent and print just the resulting JSON object on stdout. Exit nonzero for errors. |
+| Manual | Copy an assignment into a chat, then paste the response into the stage. This option works one stage at a time. |
+
+Pick a default connection and optionally override individual roles with Codex or Claude Code. The finishing pass follows Identity. Final review follows Review. Each call is independent and receives project context as text. Choose a model with enough context for the full project and reliable JSON output.
+
+## Non-interactive builds
+
+Use an input like [examples/brief.json](../examples/brief.json). All brief values are strings. The only required field is product. Optional fields include description, audience, evidence, fixedName, destination and constraints. Use a full HTTPS destination to connect the landing page and email. Without one, the page links to its own details section and the email omits the button.
+
+Use BRAND_STUDIO_KEY from your secret manager or environment when calling an API from the CLI. The CLI does not load a .env file. Never paste a secret into the brief.
+
+```sh
+node cli.mjs build examples/brief.json output-one --provider OpenAI --model "$MODEL_ID"
+node cli.mjs build output-one/checkpoint.json output-two --provider "Claude Code"
+node cli.mjs render output-two/project.json output-three
+```
+
+Choose a new directory per invocation. The CLI refuses to overwrite an existing directory. A run that fails before the first successful save has no checkpoint. Resume from the brief in that case. A render has no model cost. A build from a finished project still runs the finishing director and release editor. Exit code 0 indicates completion, 1 indicates a failed run and 2 indicates a completed build flagged for attention.
+
+## Connect an MCP host
+
+Open Agents → Copy MCP config. Merge the generated entry with the host’s MCP settings. For other formats, register Node with the absolute path to mcp.mjs as its argument over stdio. Use the same BRAND_STUDIO_PORT as the running studio. Reopen the workspace after adding the server if your client requires it.
+
+| Tool | Use |
+| --- | --- |
+| brand_studio_list | Locate a project and current revision |
+| brand_studio_create | Create a new project from a brief object |
+| brand_studio_read | Get the current steps and next assignment |
+| brand_studio_submit | Append a result using id, rev, zero-based index and result. Stale writes are rejected. |
+| brand_studio_inspect | Read checks, delivery status and filenames |
+| brand_studio_file | Retrieve one asset using id and filename |
+| brand_studio_assets | Get all source files for a small project |
+
+For example, ask the host to “Create a project from this brief. Complete all ten assignments, choose the strongest direction, inspect the kit and return the brand book.” The connected agent can complete each assignment itself. MCP never starts billed provider calls in the server. Automatic repairs are available via Build my brand or the build command.
+
+The [skill](../brand-studio/SKILL.md) and its scripts folder work together for skill-aware hosts. The shell bridge uses the same local API. Refresh the app after an agent writes to a project.

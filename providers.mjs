@@ -1,0 +1,94 @@
+import fs from 'node:fs'
+import { spawn } from 'node:child_process'
+import path from 'node:path'
+import os from 'node:os'
+export async function run({ provider, model, key, text }, signal) {
+  if (typeof text !== 'string' || !text.trim() || (model && typeof model !== 'string'))
+    throw Error('Expected prompt text and model ID')
+  const external = provider === 'Agent bridge'
+  if (external && !path.isAbsolute(process.env.BRAND_STUDIO_AGENT || ''))
+    throw Error(
+      'Set BRAND_STUDIO_AGENT to the absolute path of a hosted-agent adapter and restart the studio.',
+    )
+  if (external || provider === 'Codex' || provider === 'Claude Code')
+    return new Promise((resolve, reject) => {
+      const codex = provider === 'Codex',
+        cwd = fs.mkdtempSync(path.join(os.tmpdir(), 'brand-studio-'))
+      const args = external
+        ? []
+        : codex
+          ? [
+              'exec',
+              '--ephemeral',
+              '--skip-git-repo-check',
+              '--sandbox',
+              'read-only',
+              '--no-read-memories',
+              '--no-subagents',
+              '--ignore-user-config',
+              '-o',
+              path.join(cwd, 'result.txt'),
+            ]
+          : ['-p', '--tools', '', '--no-session-persistence', '--strict-mcp-config']
+      if (model && !external) args.push('--model', model)
+      if (codex) args.push('-')
+      let proc = spawn(
+          external ? process.env.BRAND_STUDIO_AGENT : codex ? 'codex' : 'claude',
+          args,
+          {
+            cwd,
+            signal,
+            timeout: 300000,
+            env: external ? { ...process.env, BRAND_STUDIO_MODEL: model || '' } : process.env,
+          },
+        ),
+        out = '',
+        err = ''
+      proc.stdout.setEncoding('utf8')
+      proc.stderr.setEncoding('utf8')
+      proc.stdout.on('data', (d) => (out += d))
+      proc.stderr.on('data', (d) => (err += d))
+      proc.on('error', reject)
+      proc.stdin.on('error', () => {})
+      proc.stdin.end(text)
+      proc.on('close', (code) => {
+        if (code === 0 && codex && fs.existsSync(path.join(cwd, 'result.txt')))
+          out = fs.readFileSync(path.join(cwd, 'result.txt'), 'utf8')
+        fs.rmSync(cwd, { recursive: true, force: true })
+        code === 0 ? resolve(out) : reject(Error((err || out || 'Agent stopped').slice(-700)))
+      })
+    })
+  if (!['OpenAI', 'Anthropic', 'OpenRouter', 'Gemini', 'Custom'].includes(provider))
+    throw Error('Select a supported connection')
+  const endpoint = {
+    OpenAI: 'https://api.openai.com/v1/chat/completions',
+    Anthropic: 'https://api.anthropic.com/v1/messages',
+    Gemini: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    OpenRouter: 'https://openrouter.ai/api/v1/chat/completions',
+    Custom: process.env.BRAND_STUDIO_ENDPOINT,
+  }[provider]
+  if (!endpoint?.startsWith('https://') || !model || !key)
+    throw Error('Set model ID and API key. Custom requires BRAND_STUDIO_ENDPOINT over HTTPS.')
+  const anthropic = provider === 'Anthropic'
+  let r = await fetch(endpoint, {
+    method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(240000)]),
+    headers: {
+      'content-type': 'application/json',
+      ...(anthropic
+        ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
+        : { authorization: 'Bearer ' + key }),
+    },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'user', content: text }],
+      ...(anthropic ? { max_tokens: 6000 } : {}),
+    }),
+  })
+  if (!r.ok) throw Error(provider + ' returned ' + r.status + '. Check model, key and quota.')
+  let data = await r.json()
+  return anthropic
+    ? data.content.find((x) => x.type === 'text')?.text
+    : data.choices[0].message.content
+}

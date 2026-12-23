@@ -144,4 +144,91 @@ export const demo = {
         'Before printing, replace any fixed walking time with measured distance and an indicative range. Add a revision date to the map face.',
     },
   ],
+  agency: {
+    market: {
+      alternatives:
+        'Familiar walk | Easy choice | Little novelty | Hypothesis\nPhone maps | Many options | Too much planning | Hypothesis\nGuided walk | Company | Fixed schedule | Hypothesis',
+      customers:
+        'Resident | Spare hour | Too many options | Will I get back in time? | Hypothesis\nGift buyer | A birthday | Generic souvenirs | Is it for locals? | Hypothesis',
+      gap: 'Put the observation exercise on the back of a map. The prompt gives residents a reason to walk a street they already know.',
+      claims:
+        'S1 supports the number of cards and the printed format. Field-check distances and access before promising journey times.',
+      interview:
+        'Ask buyers for their last route. How did they choose it? What felt unfamiliar? Where did they stop? What surprised them? If planning was easy for four of five, test gifting as the lead.',
+      references:
+        'S1 and S2 are fictional product data. No real customer research has been conducted.',
+    },
+    form: {
+      board: 'Street cuts | Take the long way back. | Arial | #181911 | #faf4df | #ff572c | Fold',
+      mark: 'M4 26 L34 7 L66 25 L96 6 V74 L66 93 L34 75 L4 94 Z M18 34 V68 L34 58 L66 76 L82 66 V32 L66 42 L34 24 Z',
+      idea: 'Street cuts — A folded line doubles back to its start. “Take the long way back.” Black grotesk on orange stock. A route number anchors each corner. High shelf visibility, possible wayfinding confusion.',
+      copy: 'Take the long way back.',
+      risk: 'Can compete with client work.',
+      trial: 'Test recognition at tab size.',
+    },
+    story: {
+      board:
+        'Field notes | What did you miss yesterday? | Georgia | #412519 | #fff3dd | #865c48 | Bloom',
+      mark: 'M50 49 C10 50 8 4 32 6 Q50 9 50 49 Z M51 50 C50 10 96 8 94 32 Q91 50 51 50 Z M50 51 C90 50 92 96 68 94 Q50 91 50 51 Z M49 50 C50 90 4 92 6 68 Q9 50 49 50 Z',
+      idea: 'Field notes — “What did you miss yesterday?” Pencil drawings on cream, narrow serif captions and open margins. Intimate, slower to produce.',
+      copy: 'Take the long way back.',
+      risk: 'Relies on consistent art direction.',
+      trial: 'Try a one-colour print proof.',
+    },
+    culture: {
+      board:
+        'City clock | An hour of your own. | Courier New | #172340 | #e3efff | #1551c8 | Orbit',
+      mark: 'M50 3 C77 3 97 23 97 50 C97 77 77 97 50 97 C23 97 3 77 3 50 C3 23 23 3 50 3 Z M50 17 C94 17 94 83 50 83 C6 83 6 17 50 17 Z M45 23 H55 V48 L73 58 L67 68 L45 54 Z',
+      idea: 'City clock — “An hour of your own.” Cobalt circular grids, monospaced times, gloss laminate. Clear on a counter, too close to fitness tracking.',
+      copy: 'Take the long way back.',
+      risk: 'May feel too technical.',
+      trial: 'Compare shelf visibility at three metres.',
+    },
+    jury: {
+      scores: '9|9|9|9\n8|9|7|7\n7|8|9|8',
+      critique:
+        'Street cuts makes the loop visible at a glance and survives a one-colour print run. Keep municipal signs out of the artwork.',
+      safeguards: 'Leave the return point visible on both faces.',
+    },
+    packaging: {
+      face: '24 walks through Bristol',
+      side: 'Bristol / Edition 01',
+      back: 'Pick a street, trace the loop, and find one detail you have never spotted before.',
+      insert: 'Choose a landmark you know. Start with one card.',
+      finish:
+        'Uncoated stock with an aqueous coating on the sleeve. Proof folds on a full-size blank.',
+      proof: 'Confirm deck depth and route revision dates with the printer.',
+    },
+    web: {
+      layout: 'poster',
+      about:
+        'A street gets shorter each time you walk it. You stop seeing the tiles above the shops, the drainpipes, the names cut into stone. Take a different turn today. Give the street its length back.',
+      faq: 'Where are the walks? | The first deck covers Bristol.\nDo I need a phone? | Each printed card includes a map.\nHow many walks are included? | One deck contains 24 cards.\nWhere does each walk end? | Follow the loop back to your starting point.',
+      seo: '24 pocket walks through Bristol. Each one brings you back to the start.',
+      signup: 'Take the long way back.',
+      success: 'Keep a card in your pocket for the next free afternoon.',
+    },
+    cycle: {
+      name: 'Bristol in colour',
+      objective: 'Encourage shoppers to try one route and tell the bookshop about it.',
+      plan: 'Window | How many reds? | Pick a card and take a street you think you know. Look for three different reds. | Take a loop | Cards taken\nSocial | Look above the shopfront | A painted tile, a chimney, a faded sign. What colour is hiding above your regular walk? | Share a colour | Replies\nEmail | A turn before tea | Meet a friend at a familiar corner and see where a card takes you. | Pick a corner | Clicks\nBookshop | Bring back a colour | Add the name of a colour you spotted to the window display. Bring the street name too. | Visit the shop | Notes received',
+      experiment: 'Alternate a route display with the colour display. Count cards taken daily.',
+      subject: 'What caught your eye?',
+      email:
+        'Tell us where you walked and which colour you brought back. We are building a new window display.',
+    },
+    sources: [
+      {
+        title: 'Product brief',
+        notes:
+          'Fictional field guide. A pocket deck of 24 walking loops in Bristol. Each card has a street map on one side and a small observation exercise on the reverse.',
+        url: '',
+      },
+      {
+        title: 'Creative constraints',
+        notes: 'Keep the name Rove. Sell from independent bookshops. No app or subscription.',
+        url: '',
+      },
+    ],
+  },
 }

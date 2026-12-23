@@ -1,3 +1,7 @@
+import { shell, desk, tabs, icon } from './desk.mjs'
+import { designer } from './editor.mjs'
+import { teamNames, departments, roles, remaining, cleanPart, answer, task } from './agency.mjs'
+const routing = [...stages, ...teamNames.map((n) => [n])]
 import { showcase, checks, jobView, png } from './workspace.mjs'
 let job,
   jobTimer,
@@ -60,7 +64,7 @@ async function start() {
       setBrand(studio)
     }
     await refresh()
-    render()
+    await route()
   } catch (err) {
     root.textContent =
       'The studio could not start. ' + err.message + ' — Restart the server, then reload.'
@@ -126,10 +130,28 @@ async function save(changes) {
   p = await api('save', { ...p, ...changes })
   all = [p, ...all.filter((x) => x.id !== p.id)]
 }
-function go(dest, i) {
+async function route() {
+  let [id, dest, j] = location.hash.slice(1).split('/')
+  const match = all.find((x) => x.id === id)
+  if (!match || !(Object.hasOwn(tabs, dest) || dest === 'running')) return go('home', 0, true)
+  p = match
+  if (dest === 'running') {
+    job = await api('jobs/status', { id })
+    if (job.status === 'running') return monitor()
+    dest = 'studio'
+  }
+  go(dest, Math.max(0, Math.min(Math.floor(Number(j)) || 0, p.steps.length, 9)), true)
+}
+addEventListener('popstate', () => {
+  if (dialog.open) dialog.close()
+  if (!busy) route()
+})
+function go(dest, i, restore = false) {
   clearTimeout(jobTimer)
   page = dest
-  index = i ?? p?.steps.length ?? 0
+  index = Math.min(i ?? p?.steps.length ?? 0, 9)
+  const hash = page === 'home' ? '#home' : '#' + p.id + '/' + page + '/' + index
+  if (location.hash !== hash) history[restore ? 'replaceState' : 'pushState'](null, '', hash)
   raw = notice = ''
   draft = null
   render()
@@ -199,7 +221,7 @@ function settings() {
       '</label><label>API key · held in this tab only' +
       input('key', key, 'password') +
       '</label><details><summary>Assign different agents by stage</summary><p>Use either signed-in agent or the default connection.</p>' +
-      stages
+      routing
         .map(
           ([n], i) =>
             '<label>' +
@@ -229,12 +251,16 @@ function settings() {
     $('#model').value = ''
   }
 }
+let archiveView = false
 function home() {
+  const projects = all.filter((q) => !!q.archived === archiveView)
+  const archived = all.filter((q) => q.archived).length
   let line = esc(brand.line).replace(/^(.+?[.!?]) (.+)$/, '$1<br><em>$2</em>')
   return `<div class="hero"><div><small>INDEPENDENT BRAND STUDIO</small><h1>${line}</h1><p>${esc(brand.intro)}</p>${btn('new', '＋ &nbsp; New project', 'primary')} ${btn('demo', 'See our brief ↗', 'ghost')}</div>${sculpture(brand.d)}</div>
- <div class="row section"><h2>Projects <sup>${all.length}</sup></h2>${btn('import', '↑ &nbsp; Import project')}</div>
- <div class="cards">${all
-   .map((q, i) => {
+ <div class="row section"><h2>${archiveView ? 'Archived' : 'Projects'} <sup>${projects.length}</sup></h2><div>${archived || archiveView ? btn('archiveView', archiveView ? 'Active projects' : 'Archived · ' + archived) : ''} ${btn('import', '↑ &nbsp; Import project')}</div></div>
+ <div class="cards">${projects
+   .map((q) => {
+     const i = all.indexOf(q)
      let d = q.steps[5] || base,
        first = q.id === seeds.first,
        example = q.id === seeds.sample,
@@ -270,8 +296,9 @@ function home() {
        '<strong>' +
        name +
        '</strong></div><b>' +
-       name +
-       (q.brief.product.endsWith(' (copy)') ? ' · Copy' : '') +
+       (q.projectName
+         ? esc(q.projectName)
+         : name + (q.brief.product.endsWith(' (copy)') ? ' · Copy' : '')) +
        '</b><small>' +
        (first
          ? 'STUDIO IDENTITY'
@@ -283,8 +310,10 @@ function home() {
        ' OF 10</small></button>'
      )
    })
-   .join('')}<button data-a="new" class="blank"><span>＋</span>New project</button></div>
- <div class="row section"><h2>Studio team</h2><small>10 SPECIALIST ROLES</small></div><div class="team">${stages.map(([n, r], i) => '<div><small>' + String(i + 1).padStart(2, '0') + '</small><b>' + r + '</b>' + n + '</div>').join('')}</div>`
+   .join(
+     '',
+   )}${archiveView ? '' : '<button data-a="new" class="blank"><span>＋</span>New project</button>'}</div>
+ <div class="row section"><h2>Studio team</h2><small>19 SPECIALIST ROLES</small></div><div class="team">${[...stages.filter((_, i) => i !== 3), ...teamNames.map((n) => ['Agency', n]), ['Production', 'Finishing director'], ['Quality', 'Release editor']].map(([n, r], i) => btn('role:' + i, '<small>' + String(i + 1).padStart(2, '0') + ' ↗</small><b>' + r + '</b>' + n, 'team-role')).join('')}</div>`
 }
 function directions(s) {
   return (
@@ -410,55 +439,103 @@ function editor(i) {
   live()
 }
 function exportsView() {
-  let a = assets(p)
-  return (
-    '<div class="row section"><h2>Asset library</h2>' +
-    btn('bundle', 'Download all ↓', 'primary') +
-    '</div><p>Editable sources and browser proofs. More assets appear after Identity and Applications.</p><div class="cards">' +
-    Object.keys(a)
-      .map(
-        (k, i) =>
-          '<button class="file" data-a="file' +
-          i +
-          '">' +
-          (k.endsWith('.svg')
-            ? '<div style="background:' +
-              (k.includes('paper') ? p.steps[5].ink : '#eeede8') +
+  const files = Object.entries(assets(p))
+  const groups = {
+    All: /.*/,
+    Artwork: /\.svg$/,
+    Web: /\.html$/,
+    Copy: /\.(md|txt)$/,
+    Data: /\.(json|csv|css)$/,
+    Forma: /^brand\./,
+  }
+  let filter = 'All'
+  queueMicrotask(() => {
+    const grid = $('#asset-results'),
+      input = $('#asset-search')
+    const show = () => {
+      const query = input.value.trim().toLowerCase()
+      const rows = files
+        .map(([k, source], i) => ({ k, source, i }))
+        .filter(({ k }) => groups[filter].test(k) && k.toLowerCase().includes(query))
+      rows.sort((a, b) => Number(b.k.endsWith('.svg')) - Number(a.k.endsWith('.svg')))
+      $('#asset-count').textContent = rows.length
+      grid.innerHTML =
+        rows
+          .map(({ k, source, i }) => {
+            const graphic = k.endsWith('.svg')
+            const ext = k.split('.').at(-1)
+            const bg = k.includes('paper') ? p.steps[5]?.ink : '#f2f1ec'
+            const preview = graphic
+              ? '<div class="asset-art" style="background:' + bg + '">' + source + '</div>'
+              : '<div class="asset-text"><small>' +
+                ext.toUpperCase() +
+                '</small><span>' +
+                esc(ext === 'html' ? k.split('.')[0].replaceAll('-', ' ') : source.slice(0, 145)) +
+                '</span></div>'
+            return (
+              '<button class="asset" data-a="file' +
+              i +
               '">' +
-              a[k] +
-              '</div>'
-            : '<div>' + k.split('.').pop().toUpperCase() + '</div>') +
-          k +
-          ' ↓</button>',
-      )
+              preview +
+              '<strong>' +
+              esc(k) +
+              ' <span>↗</span></strong></button>'
+            )
+          })
+          .join('') || '<p>No matching files.</p>'
+    }
+    input.oninput = show
+    $('#asset-filters').onclick = (e) => {
+      const button = e.target.closest('button')
+      if (!button) return
+      filter = button.textContent
+      for (const el of $('#asset-filters').children) el.classList.toggle('selected', el === button)
+      show()
+    }
+    show()
+  })
+  return (
+    '<div class="row section"><h2>Asset library <sup id="asset-count"></sup></h2><input id="asset-search" type="search" aria-label="Search files" placeholder="Search files"></div><div id="asset-filters" class="actions">' +
+    Object.keys(groups)
+      .map((t) => '<button class="' + (t === filter ? 'selected' : '') + '">' + t + '</button>')
       .join('') +
-    '</div>' +
-    (a['landing.html']
-      ? '<h2>Landing page proof</h2><iframe sandbox title="Landing page" srcdoc="' +
-        esc(a['landing.html']) +
-        '"></iframe>'
-      : '')
+    '</div><p>Open a file to preview or download it. The full export includes your brief and research notes.</p><div id="asset-results"></div>'
   )
 }
 function render() {
-  root.innerHTML = `<header><div class="bar">${btn('home', mark(brand.d) + esc(brand.name), 'logo')}<div>${btn('settings', 'Agents · ' + esc(provider), 'connection')} ${busy ? btn('stop', 'Stop') : btn('new', '＋ New project', 'primary')}</div></div></header><main>${
-    page === 'home'
-      ? home()
-      : `
- <div class="row top"><div><small>PROJECT &nbsp; / &nbsp; ${p.steps.length} OF 10</small><h1>${esc(title())}</h1></div><div>${btn('reload', 'Refresh')} ${btn('undo', 'Undo', '', p.rev < 2)} ${btn('fork', 'Duplicate') + ' ' + btn('history', 'History')}</div></div>
- <nav>${[
-   ['work', 'Workflow'],
-   ['studio', 'Production'],
-   ['book', 'Brand book'],
-   ['audit', 'Review'],
-   ['files', 'Assets'],
- ]
-   .map(([k, t]) => btn(k, t, page === k ? 'selected' : 'ghost'))
-   .join('')}</nav>
- ${page === 'running' ? jobView(job, btn) : page === 'studio' ? showcase(p, btn, activeProof) : page === 'audit' ? checks(p, btn) : page === 'work' ? (busy ? '' : '<div class="brand-run"><span>' + (p.steps.length === 10 ? 'Make a revision across the brand.' : 'From brief to finished kit, including direction selection and review.') + '</span>' + btn('direct', p.steps.length === 10 ? 'Revise & review' : 'Build my brand', 'primary') + '</div>') + stage() : page === 'book' ? '<div class="actions">' + btn('print', 'Print / PDF') + btn('visual', 'Edit identity', '', !p.steps[5]) + btn('wear', 'Apply to studio', '', !p.steps[5]) + btn('compare', 'Compare directions', '', !p.steps[3]) + '</div>' + book(p) : exportsView()}`
-  }</main><input type="file" hidden id="import" accept=".json">`
+  let content
+  if (page === 'home') content = home()
+  else if (page === 'running') content = jobView(job, btn)
+  else if (page === 'studio') content = showcase(p, btn, activeProof)
+  else if (page === 'lab') content = designer(p, { btn, save, go, toast })
+  else if (page === 'work')
+    content =
+      (busy
+        ? ''
+        : '<div class="brand-run"><span>' +
+          (p.steps.length === 10
+            ? 'Revise your brand with the studio.'
+            : 'Let the studio build the complete brand or run a single stage.') +
+          '</span>' +
+          btn('direct', p.steps.length === 10 ? 'Revise & review' : 'Build my brand', 'primary') +
+          '</div>') + stage()
+  else if (page === 'audit') content = checks(p, btn)
+  else if (page === 'files') content = exportsView()
+  else if (page === 'book')
+    content =
+      '<div class="actions">' +
+      btn('print', 'Print / PDF') +
+      btn('lab', 'Edit identity', '', !p.steps[5]) +
+      btn('wear', 'Apply to studio', '', !p.steps[5]) +
+      btn('compare', 'Compare directions', '', !p.steps[3]) +
+      '</div>' +
+      book(p)
+  else content = desk(p, page, btn)
+  root.innerHTML = shell({ brand, page, p, all, provider, btn, title, content })
+  if (page === 'running' || busy)
+    document.querySelector('.toolbar>div:last-child').innerHTML = btn('stop', 'Stop run')
   if (page === 'running')
-    root.querySelectorAll('nav button,.top button').forEach((el) => (el.disabled = true))
+    root.querySelectorAll('.rail button:not([data-a=home])').forEach((el) => (el.disabled = true))
   if (busy) root.querySelectorAll('button:not([data-a=stop])').forEach((x) => (x.disabled = true))
   $('#import').onchange = async (e) => {
     try {
@@ -470,7 +547,16 @@ function render() {
   }
 }
 async function create(q) {
-  await save({ id: null, brief: q.brief, steps: q.steps || [], note: q.note || '' })
+  archiveView = false
+  await save({
+    id: null,
+    archived: false,
+    projectName: q.projectName || '',
+    agency: q.agency || {},
+    brief: q.brief,
+    steps: q.steps || [],
+    note: q.note || '',
+  })
   go(p.steps.length === 10 ? 'book' : 'work')
 }
 async function replace(s) {
@@ -480,15 +566,16 @@ async function replace(s) {
   }
   steps[index] = validate(index, s)
   await save({ steps, note: '' })
-  go(['book', 'studio'].includes(page) ? page : 'work', index)
+  go(['book', 'studio', 'site'].includes(page) ? page : 'work', index)
 }
 async function plan() {
   job = await api('jobs/status', { id: p.id })
   if (job.status === 'running') return monitor()
-  const count = 12 - p.steps.length
+  const count = remaining(p)
   const agents = Array.from(
     new Set([
       ...stages.slice(p.steps.length).map((_, i) => agent(i + p.steps.length)),
+      ...departments.map((_, i) => agent(i + 10)),
       agent(5),
       agent(9),
     ]),
@@ -502,17 +589,30 @@ async function plan() {
       (p.steps.length === 10 ? 'Revise the brand' : 'Build my brand') +
       '</h2><p>' +
       esc(agents.join(' + ')) +
-      ' will receive the brief and project. The studio selects a direction, produces the kit, applies corrections and checks the result. Nothing is published.</p><label>Instructions for this run<textarea rows="3" id="instruction">' +
+      ' will receive project context. The full studio compares three pitches and prepares web, packaging and a four-week campaign. Nothing is published.</p><label>Workflow<select id="scope"><option value="agency">Full studio · ' +
+      count +
+      ' calls</option><option value="compact">Compact · ' +
+      (12 - p.steps.length) +
+      ' calls</option></select></label>' +
+      (agent(10) === 'Codex' && !p.agency?.market
+        ? '<label class="web-check"><input id="live" type="checkbox">Allow live public web search by the Codex market analyst</label>'
+        : '') +
+      '<label>Instructions for this run<textarea rows="3" id="instruction">' +
       esc($('#note')?.value || '') +
       '</textarea></label><label>Maximum model calls<input type="number" min="' +
       count +
-      '" max="16" id="limit" value="' +
-      Math.min(16, count + 4) +
-      '"></label><p>Normally ' +
-      count +
-      ' calls. Extra calls allow one retry per invalid result within the limit. Provider costs may apply. No approval stops between stages.</p>' +
+      '" max="28" id="limit" value="' +
+      Math.min(28, count + 6) +
+      '"></label><p>Extra calls allow one retry per invalid result within the limit. Provider costs may apply. No approval stops between stages.</p>' +
       btn('begin', 'Start studio →', 'primary'),
   )
+  $('#scope').onchange = () => {
+    let full = $('#scope').value === 'agency',
+      n = full ? count : 12 - p.steps.length
+    $('#limit').min = n
+    $('#limit').value = n + (full ? 6 : 4)
+    if ($('#live')) $('#live').disabled = !full
+  }
 }
 function monitor() {
   go('running', Math.min(p.steps.length, 9))
@@ -580,7 +680,26 @@ async function run(auto) {
       )
       let s = parse(index, raw || '')
       await save({
-        ...(fork ? { id: null, brief: { ...p.brief, product: p.brief.product + ' (copy)' } } : {}),
+        ...(fork
+          ? {
+              id: null,
+              archived: false,
+              projectName: '',
+              agency: {
+                sources: p.agency?.sources,
+                market: p.agency?.market,
+                ...(index > 3
+                  ? {
+                      form: p.agency?.form,
+                      story: p.agency?.story,
+                      culture: p.agency?.culture,
+                      jury: p.agency?.jury,
+                    }
+                  : {}),
+              },
+              brief: { ...p.brief, product: p.brief.product + ' (copy)' },
+            }
+          : {}),
         steps: [...p.steps.slice(0, index), s],
         note: '',
       })
@@ -592,6 +711,7 @@ async function run(auto) {
     notice = e.name === 'AbortError' ? 'Run stopped' : e.message
   } finally {
     busy = false
+    history.replaceState(null, '', '#' + p.id + '/work/' + index)
     render()
     if ($('#note')) $('#note').value = note
   }
@@ -603,17 +723,233 @@ function download(name, content) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 5000)
 }
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') $('.rail')?.classList.remove('shown')
+})
 document.addEventListener('click', async (e) => {
+  const panel = $('.rail.shown')
+  if (panel && !e.target.closest('[data-a=menu]')) {
+    panel.classList.remove('shown')
+    if (!panel.contains(e.target)) return
+  }
   let a = e.target.closest('button')?.dataset.a
   if (!a) return
   try {
     if (a === 'close') return dialog.close()
+    if (a === 'menu') return $('.rail').classList.toggle('shown')
+    if (a === 'search') return searchDesk()
+    if (a === 'team') {
+      document.querySelector('.team').scrollIntoView({ behavior: 'smooth' })
+      $('.rail').classList.remove('shown')
+      return
+    }
+    if (a === 'archiveView') {
+      archiveView = !archiveView
+      render()
+      return
+    }
+    if (a === 'organize') {
+      return modal(
+        '<small>PROJECT DETAILS</small><h2>' +
+          esc(title()) +
+          '</h2><label>Workspace title' +
+          input('project-name', p.projectName || title()) +
+          '</label><p>The title helps you identify different versions. The brand name and artwork stay as they are.</p><div class="actions">' +
+          btn('rename', 'Save title', 'primary') +
+          btn('archive', p.archived ? 'Return to projects' : 'Archive project') +
+          '</div>',
+      )
+    }
+    if (a === 'rename' || a === 'archive') {
+      p = await api('organize', {
+        id: p.id,
+        rev: p.rev,
+        archived: a === 'archive' ? !p.archived : p.archived,
+        projectName: $('#project-name').value,
+      })
+      await refresh()
+      dialog.close()
+      if (a === 'archive') {
+        archiveView = false
+        go('home')
+        return toast(p.archived ? 'Moved to Archived' : 'Returned to projects')
+      }
+      render()
+      return toast('Project title saved')
+    }
+    if (a === 'more')
+      return modal(
+        '<small>PROJECT</small><h2>' +
+          esc(title()) +
+          '</h2><div class="actions">' +
+          btn('brief', 'Product brief') +
+          btn('organize', 'Rename or archive') +
+          btn('reload', 'Refresh') +
+          btn('undo', 'Undo', '', p.rev < 2) +
+          btn('fork', 'Duplicate') +
+          btn('history', 'History') +
+          btn('direct', 'Run studio', 'primary') +
+          '</div>',
+      )
+    if (dialog.open && ['brief', 'reload', 'undo', 'fork', 'history', 'direct'].includes(a))
+      dialog.close()
+    if (a === 'formaZip')
+      return download(
+        'Forma-handoff.zip',
+        zip(Object.fromEntries(Object.entries(assets(p)).filter(([k]) => k.startsWith('brand.')))),
+      )
+    if (a === 'editapp') {
+      index = 7
+      return editor(7)
+    }
+    if (a === 'source' || a.startsWith('source:')) {
+      const i = a === 'source' ? p.agency?.sources?.length || 0 : +a.slice(7)
+      const item = p.agency?.sources?.[i] || {}
+      return modal(
+        '<small>RESEARCH LIBRARY</small><h2>Source ' +
+          (i + 1) +
+          '</h2><label>Source title' +
+          input('st', item.title) +
+          '</label><label>URL · optional' +
+          input('su', item.url) +
+          '</label><label>Evidence or interview notes<textarea id="sn" rows="8">' +
+          esc(item.notes) +
+          '</textarea></label>' +
+          btn('keep:' + i, 'Save source', 'primary'),
+      )
+    }
+    if (a.startsWith('keep:')) {
+      const sources = [...(p.agency?.sources || [])]
+      sources[+a.slice(5)] = { title: $('#st').value, url: $('#su').value, notes: $('#sn').value }
+      return await change({ sources })
+    }
+    if (a.startsWith('amend:')) {
+      const k = a.slice(6)
+      return modal(
+        '<small>EDIT</small><h2>' +
+          esc(roles[k][0]) +
+          '</h2>' +
+          Object.entries(p.agency[k])
+            .map(
+              ([field, v]) =>
+                '<label>' +
+                esc(label(field)) +
+                '<textarea rows="4" id="edit-' +
+                field +
+                '">' +
+                esc(v) +
+                '</textarea></label>',
+            )
+            .join('') +
+          btn('part:' + k, 'Save changes', 'primary'),
+      )
+    }
+    if (a.startsWith('part:')) {
+      const k = a.slice(5)
+      return await change({
+        [k]: cleanPart(
+          k,
+          Object.fromEntries(
+            Object.keys(p.agency[k]).map((field) => [field, $('#edit-' + field).value]),
+          ),
+        ),
+      })
+    }
+    if (a.startsWith('layout:'))
+      return await change({ web: { ...p.agency.web, layout: a.slice(7) } })
+    if (a === 'track')
+      return await change({
+        tracker: [0, 1, 2, 3].map((i) => ({
+          status: $('#state' + i).value,
+          result: $('#result' + i).value,
+        })),
+      })
+    if (a.startsWith('restoreCycle:')) {
+      const archive = [...p.agency.archive],
+        cycle = archive.splice(+a.split(':')[1], 1)[0]
+      archive.push({ ...p.agency.cycle, tracker: p.agency.tracker })
+      return await change({ cycle, archive, tracker: cycle.tracker || [] })
+    }
+    if (a.startsWith('commission:')) {
+      const k = a.split(':')[1],
+        who = agent(10 + departments.indexOf(k))
+      const web = k === 'market' && who === 'Codex'
+      return modal(
+        '<small>' +
+          esc(who) +
+          '</small><h2>' +
+          esc(roles[k][0]) +
+          '</h2><p>' +
+          esc(roles[k][1]) +
+          '</p><label>Creative request<textarea id="request" rows="4"></textarea></label>' +
+          (web
+            ? '<label class="web-check"><input id="browse" type="checkbox">Allow live public web search</label>'
+            : '') +
+          (who === 'Manual'
+            ? '<p>Copy this assignment and paste the completed JSON.</p><textarea id="manual-prompt" rows="5" readonly>' +
+              esc(task(p, k)) +
+              '</textarea><textarea rows="6" id="manual-answer" placeholder="Paste JSON"></textarea>'
+            : '<p>One provider call using your account. The assignment includes relevant project information.</p>') +
+          btn('execute:' + k, who === 'Manual' ? 'Save response' : 'Run assignment', 'primary'),
+      )
+    }
+    if (a.startsWith('execute:')) {
+      const k = a.split(':')[1],
+        who = agent(10 + departments.indexOf(k)),
+        search = $('#browse')?.checked === true
+      const control = e.target.closest('button')
+      control.disabled = true
+      control.textContent = 'Working…'
+      const id = p.id,
+        rev = p.rev
+      try {
+        const response =
+          who === 'Manual'
+            ? $('#manual-answer').value
+            : await api('run', {
+                provider: who,
+                model: who === provider ? model : '',
+                key: who === provider ? key : '',
+                text: task(p, k, $('#request').value, search),
+                search,
+              })
+        if (p.id !== id || p.rev !== rev || !dialog.open || !control.isConnected) return
+        const updates = { [k]: answer(k, response) }
+        if (k === 'cycle' && p.agency.cycle) {
+          updates.archive = [
+            ...(p.agency.archive || []),
+            { ...p.agency.cycle, tracker: p.agency.tracker },
+          ]
+          updates.tracker = []
+        }
+        return await change(updates)
+      } finally {
+        control.disabled = false
+        control.textContent = 'Retry'
+      }
+    }
+    if (a === 'round') {
+      if (
+        !confirm(
+          'Create a copy through Naming and prepare a fresh pitch round? You can review the call limit before the run starts.',
+        )
+      )
+        return
+      const { sources, market } = p.agency || {}
+      await create({
+        brief: { ...p.brief, product: p.brief.product + ' (copy)' },
+        steps: p.steps.slice(0, 3),
+        agency: { sources, market },
+      })
+      return await plan()
+    }
     if (a === 'direct') return await plan()
     if (a === 'dismiss') {
       await refresh()
       return go('work', Math.min(p.steps.length, 9))
     }
     if (a === 'begin') {
+      if (!$('#limit').reportValidity()) return
       const note = $('#instruction').value
       const budget = Number($('#limit').value)
       job = await api('jobs/start', {
@@ -625,6 +961,8 @@ document.addEventListener('click', async (e) => {
         routes,
         note,
         budget,
+        agency: $('#scope').value === 'agency',
+        search: $('#live')?.checked === true,
       })
       dialog.close()
       return monitor()
@@ -660,6 +998,36 @@ document.addEventListener('click', async (e) => {
       controller?.abort()
       return
     }
+    if (a.startsWith('role:')) {
+      const i = Number(a.slice(5)),
+        specialist = departments[i - 9]
+      const info = i < 9 ? stages[i < 3 ? i : i + 1] : null
+      const name =
+        info?.[1] || roles[specialist]?.[0] || ['Finishing director', 'Release editor'][i - 17]
+      const description =
+        info?.[2] ||
+        roles[specialist]?.[1] ||
+        [
+          'Apply targeted corrections to the reviewed work while preserving the approved name and direction.',
+          'Recheck the finished brand. Flag issues that still need work before release.',
+        ][i - 17]
+      const fields = info?.[3] || roles[specialist]?.[2] || {}
+      const route = i < 9 ? (i < 3 ? i : i + 1) : i < 17 ? i + 1 : i === 17 ? 5 : 9
+      return modal(
+        '<small>STUDIO TEAM &nbsp; / &nbsp; ' +
+          esc(agent(route)) +
+          '</small><h2>' +
+          esc(name) +
+          '</h2><p>' +
+          esc(description) +
+          '</p><div class="role-fields">' +
+          Object.keys(fields)
+            .map((n) => '<span>' + esc(label(n)) + '</span>')
+            .join('') +
+          '</div>' +
+          btn('settings', 'Agent setup', 'primary'),
+      )
+    }
     if (a === 'settings') return settings()
     if (a === 'connect') {
       let prev = $('#note')?.value,
@@ -667,7 +1035,7 @@ document.addEventListener('click', async (e) => {
       provider = localStorage.brandStudioProvider = $('#provider').value
       model = $('#model').value.trim()
       key = $('#key').value.trim()
-      stages.forEach((_, i) => (routes[i] = $('#route' + i).value))
+      routing.forEach((_, i) => (routes[i] = $('#route' + i).value))
       dialog.close()
       render()
       if (prev) $('#note').value = prev
@@ -679,6 +1047,7 @@ document.addEventListener('click', async (e) => {
       return monitor()
     }
     if (a === 'home' || a === 'reload') {
+      archiveView = false
       await refresh()
       return go(a === 'home' ? 'home' : page, Math.min(index, p?.steps.length || 0, 9))
     }
@@ -737,7 +1106,9 @@ document.addEventListener('click', async (e) => {
       return
     }
     if (a.startsWith('open')) {
-      p = all[+a.slice(4)]
+      const id = all[+a.slice(4)].id
+      await refresh()
+      p = all.find((q) => q.id === id)
       job = await api('jobs/status', { id: p.id })
       if (job.status === 'running') return monitor()
       return go(p.steps.length === 10 ? 'studio' : 'work')
@@ -775,8 +1146,7 @@ document.addEventListener('click', async (e) => {
       await refresh()
       return go('work', Math.min(p.steps.length, 9))
     }
-    if (['work', 'book', 'files', 'studio', 'audit'].includes(a))
-      return go(a, Math.min(p.steps.length, 9))
+    if (Object.hasOwn(tabs, a)) return go(a, Math.min(p.steps.length, 9))
     if (a.startsWith('step')) return go('work', +a.slice(4))
     if (a === 'next') return go(index === 9 ? 'book' : 'work', index + 1)
     if (a === 'edit' || a === 'visual') {
@@ -794,10 +1164,18 @@ document.addEventListener('click', async (e) => {
         await create({
           brief: { ...p.brief, product: p.brief.product + ' (copy)' },
           steps: [...p.steps.slice(0, 3), choice],
+          agency: {
+            ...p.agency,
+            web: undefined,
+            packaging: undefined,
+            cycle: undefined,
+            tracker: undefined,
+          },
         })
         toast('New version created. Continue from Voice. The original is unchanged.')
         return
       }
+      index = 3
       return await replace(choice)
     }
     if (a === 'run' || a === 'auto') return await run(a === 'auto')
@@ -838,7 +1216,17 @@ document.addEventListener('click', async (e) => {
             ' ' +
             btn('png:' + k, 'Download PNG'),
         )
-      return download(k, content)
+      return modal(
+        '<small>FILE PREVIEW</small><h2>' +
+          esc(k) +
+          '</h2>' +
+          (k.endsWith('.html')
+            ? '<iframe title="File preview" sandbox class="liveproof" srcdoc="' +
+              esc(content) +
+              '"></iframe>'
+            : '<pre class="file-preview">' + esc(content) + '</pre>') +
+          btn('get:' + k, 'Download ' + k.split('.').at(-1).toUpperCase(), 'primary'),
+      )
     }
   } catch (err) {
     if (dialog.open) {
@@ -847,6 +1235,42 @@ document.addEventListener('click', async (e) => {
       el.textContent = err.message
       el.scrollIntoView()
     } else toast(err.message)
+  }
+})
+async function change(delta) {
+  await save({ agency: { ...p.agency, ...delta } })
+  if (dialog.open) dialog.close()
+  render()
+  toast('Saved to this project')
+}
+function searchDesk() {
+  modal(
+    '<small>QUICK FIND</small><input id="quick" placeholder="Find a project or tool"><div class="search-list"></div>',
+  )
+  const el = $('#quick')
+  el.oninput = () => {
+    let arr = all.map((q, i) => [
+      'open' + i,
+      (q.projectName || q.steps[2]?.name || q.brief.product) + (q.archived ? ' · Archived' : ''),
+    ])
+    if (page !== 'home') arr.push(...Object.entries(tabs))
+    $('.search-list').innerHTML =
+      arr
+        .filter(([a, t]) => t.toLowerCase().includes(el.value.toLowerCase()))
+        .map(([a, t]) => btn(a, esc(t), 'side'))
+        .join('') || '<p>No results</p>'
+  }
+  el.oninput()
+  el.focus()
+  $('.search-list').onclick = () => dialog.close()
+  el.onkeydown = (e) => {
+    if (e.key === 'Enter') $('.search-list button')?.click()
+  }
+}
+document.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && !dialog.open && !busy) {
+    e.preventDefault()
+    searchDesk()
   }
 })
 await start()

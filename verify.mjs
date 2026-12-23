@@ -47,7 +47,7 @@ try {
     if (!expectError) return JSON.parse(msg.content[0].text)
   }
   await rpc('initialize', { protocolVersion: '2025-06-18' })
-  assert.equal((await rpc('tools/list')).tools.length, 7)
+  assert.equal((await rpc('tools/list')).tools.length, 9)
   assert.equal((await call('list')).length, 2)
   let p = await call('create', { brief: { product: '<script>studio</script>' } })
   for (let [index, result] of seed.steps.entries()) {
@@ -60,7 +60,17 @@ try {
   }
   let a = await call('assets', { id: p.id })
   assert.ok(a['brand-book.html'].includes('JustRight'))
-  assert.equal((await call('inspect', { id: p.id })).files.length, 38)
+  assert.equal((await call('inspect', { id: p.id })).files.length, Object.keys(a).length)
+  assert.ok(Object.keys(a).length >= 42)
+  const request = await call('assignment', { id: p.id, role: 'market' })
+  assert.match(request.prompt, /Market analyst/)
+  const args = { id: p.id, rev: request.rev, role: 'market', result: seed.agency.market }
+  p = await call('deliver', args)
+  await call('deliver', args, true)
+  assert.equal(
+    (await call('file', { id: p.id, filename: 'research.md' })).includes(seed.agency.market.gap),
+    true,
+  )
   assert.equal(await call('file', { id: p.id, filename: 'symbol-ink.svg' }), a['symbol-ink.svg'])
   await call('file', { id: p.id, filename: '../server.mjs' }, true)
   assert.equal((await call('read', { id: p.id })).next, null)

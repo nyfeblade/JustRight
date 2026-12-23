@@ -46,7 +46,7 @@ export function showcase(p, btn, current) {
     'launch-email.html': 'Email',
   }
   const selected = files[current] ? current : 'components.html'
-  return `<div class="row section"><h2>Production</h2><div>${btn('visual', 'Edit identity')} ${btn('bundle', 'All ' + count + ' files ↓', 'primary')}</div></div>
+  return `<div class="row section"><h2>Production</h2><div>${btn('lab', 'Edit identity')} ${btn('bundle', 'All ' + count + ' files ↓', 'primary')}</div></div>
  <div class="gallery">
  <div class="feature-art" style="background:${d.ink};color:${d.paper};font-family:'${d.display}'">${mark(d)}<b>${esc(p.steps[2].name)}</b></div>
  ${art(files['illustration.svg'] ? 'illustration.svg' : 'sculpture.svg', d.secondary)}${art('repeat.svg', d.secondary)}
@@ -64,7 +64,7 @@ export function jobView(job, btn) {
   const active = job.status === 'running'
   return `<section class="panel running"><small>FULL STUDIO &nbsp; / &nbsp; ${esc(job.provider)} &nbsp; / &nbsp; ${job.calls} OF ${job.budget} CALLS</small>
  <div class="row"><h2>${esc(active ? job.role : job.status === 'error' ? 'Run paused' : job.status)}</h2>${active ? btn('stop', 'Stop run') : btn('dismiss', 'Back to project')}</div>
- <progress max="12" value="${job.done + (job.role === 'Release editor' ? 1 : 0)}"></progress>
+ <progress max="${job.expected}" value="${Math.max(0, job.events.filter((x) => !x.attempt).length - 1)}"></progress>
  <p>${esc(job.message || 'You can leave this view. Keep the studio server running while your agents work.')}</p>
  ${job.events.map((x, i) => `<div class="event"><strong>${String(i + 1).padStart(2, '0')} &nbsp; ${esc(x.role)} ${x.attempt ? '· correction' : ''}</strong><span>${esc(x.provider)} · ${i < job.events.length - 1 ? 'Finished' : active ? 'Working…' : 'Paused'}</span></div>`).join('')}
  </section>`

@@ -1,3 +1,4 @@
+import { cleanAgency } from './app/agency.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { direct } from './director.mjs'
@@ -12,7 +13,7 @@ const write = (name, data) =>
 async function main() {
   if (!['build', 'render'].includes(action) || !file || !folder) {
     console.log(
-      'node cli.mjs build brief-or-project.json new-folder --provider "Codex" [--model id] [--limit 16]\nnode cli.mjs render project.json new-folder',
+      'node cli.mjs build brief-or-project.json new-folder --provider "Codex" [--model id] [--limit 28] [--compact]\nnode cli.mjs render project.json new-folder',
     )
     process.exitCode = action === '--help' ? 0 : 1
     return
@@ -25,6 +26,7 @@ async function main() {
     !Object.values(project.brief).every((v) => typeof v === 'string')
   )
     throw Error('Supply product and text fields')
+  project.agency = cleanAgency(project.agency)
   project.steps = (project.steps || []).map((s, i) => validate(i, s))
   function arg(k) {
     const i = options.indexOf('--' + k)
@@ -40,7 +42,8 @@ async function main() {
     project = await direct({
       project,
       signal: controller.signal,
-      budget: Number(arg('limit') || 16),
+      agency: !options.includes('--compact'),
+      budget: Number(arg('limit') || (options.includes('--compact') ? 16 : 28)),
       call: (_, text, signal) =>
         run({ provider, model: arg('model'), key: process.env.BRAND_STUDIO_KEY, text }, signal),
       save: (p) => {

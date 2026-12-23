@@ -20,11 +20,3 @@ jobs:
         run: BRAND_STUDIO_AGENT="$PWD/tests/fixture.mjs" node cli.mjs build examples/brief.json exports --provider "Agent bridge"
       - name: Validate exported vectors
         run: python3 -c "import glob, xml.etree.ElementTree as ET; [ET.parse(file) for file in glob.glob('exports/*.svg')]"
-  mac:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: sh desktop/build.sh
-      - run: codesign --verify --deep JustRight.app

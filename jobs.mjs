@@ -1,3 +1,4 @@
+import { remaining } from './app/agency.mjs'
 import { direct, maxCalls } from './director.mjs'
 
 export function queue({ get, run, save }) {
@@ -18,6 +19,7 @@ export function queue({ get, run, save }) {
         state: {
           status: 'running',
           done: p.steps.length,
+          expected: b.agency === true ? remaining(p) : 12 - p.steps.length,
           calls: 0,
           budget: b.budget ?? maxCalls,
           events: [],
@@ -35,13 +37,16 @@ export function queue({ get, run, save }) {
       project: { ...p, note: b.note || p.note },
       signal: controller.signal,
       budget: state.budget,
+      agency: b.agency === true,
+      search: b.search === true,
       save,
       progress(info) {
         const provider = connection(info.stage).provider
         state.events.push({ role: info.role, attempt: info.attempt, provider })
         Object.assign(state, info, { provider })
       },
-      call: (i, text, signal) => run({ ...connection(i), text }, signal),
+      call: (i, text, signal) =>
+        run({ ...connection(i), text, search: b.search === true && i === 10 }, signal),
     })
       .then((result) => Object.assign(state, { status: 'complete', done: 10, rev: result.rev }))
       .catch((error) =>

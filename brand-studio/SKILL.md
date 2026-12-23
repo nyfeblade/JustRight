@@ -9,11 +9,11 @@ If the user wants one deliverable, work on that part. For full brand creation, u
 
 ## Connected workflow
 
-Use the brand_studio MCP tools when available. Otherwise call the bundled bridge with Node 22+ while JustRight or its browser server is open. Run from this skill folder or use an absolute script path. Set BRAND_STUDIO_PORT to match a custom server port.
+Use the brand_studio MCP tools when available. Otherwise call the bundled bridge with Node 22+ while the JustRight web server is running. Run from this skill folder or use an absolute script path. Set BRAND_STUDIO_PORT to match a custom server port.
 
 1. List projects. Match by ID when names overlap. For a new product, create a brief with product, description, audience, evidence and constraints as strings. Include known facts separately from assumptions.
 2. Read the project. Follow the next assignment and exact field contract. The assignment’s JSON requirement applies to the stage result. Do not return private reasoning. Save the object with submit using the revision just read and the zero-based index equal to steps.length. On conflict read the new state and reconcile before submitting.
-3. At Directions, compare routes on buyer relevance, originality, cost and range. Explain the recommendation. Respect a requested approval point. Otherwise carry the strongest route through. When a project already has later stages, use a separate version to explore changes.
+3. Use assignment and deliver for the market analyst, then for form, story and culture after Naming, followed by jury. Submit the winning choice, proposal boards and justification to Directions. For a complete delivery include packaging, web and cycle after Launch. At Directions, compare routes on buyer relevance, originality, cost and range. Explain the recommendation. Respect a requested approval point. Otherwise carry the strongest route through. When a project already has later stages, use a separate version to explore changes.
 4. Review the exports at normal and small sizes if rendering tools are available. Identify actual corrections and outstanding rights, factual or production checks. Report the project name, location and decision. Use assets to retrieve the source files when requested. The app can export a ZIP.
 
 ```sh
@@ -21,6 +21,9 @@ node scripts/bridge.mjs list
 node scripts/bridge.mjs create brief.json
 node scripts/bridge.mjs read PROJECT_ID
 node scripts/bridge.mjs submit PROJECT_ID REVISION INDEX result.json
+node scripts/bridge.mjs assignment PROJECT_ID market
+node scripts/bridge.mjs deliver PROJECT_ID REVISION market market.json
+node scripts/bridge.mjs inspect PROJECT_ID
 node scripts/bridge.mjs assets PROJECT_ID new-folder
 ```
 

@@ -1,3 +1,5 @@
+import { forma } from './forma.mjs'
+import { editions } from './editions.mjs'
 import { production } from './production.mjs'
 import { direction, directionCSS, sculpture } from './visual.mjs'
 import { stages, colors, ratio } from './core.mjs'
@@ -153,7 +155,7 @@ export function assets(p) {
     name = s[2]?.name || p.brief.product
   let a = {
     'project.json': JSON.stringify(
-      { brief: p.brief, steps: s, note: p.note, delivery: p.delivery },
+      { brief: p.brief, steps: s, note: p.note, delivery: p.delivery, agency: p.agency },
       null,
       2,
     ),
@@ -211,5 +213,10 @@ export function assets(p) {
     a['social-copy.txt'] = x.social
     a['launch-email.txt'] = x.subject + '\n\n' + x.email
   }
-  return { ...a, ...production(p, { esc, fg, doc, tokens, mark }) }
+  return {
+    ...a,
+    ...production(p, { esc, fg, doc, tokens, mark }),
+    ...editions(p, { esc, fg, doc, tokens, mark }),
+    ...forma(p),
+  }
 }

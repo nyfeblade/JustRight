@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 import os from 'node:os'
-export async function run({ provider, model, key, text }, signal) {
+export async function run({ provider, model, key, text, search = false }, signal) {
   if (typeof text !== 'string' || !text.trim() || (model && typeof model !== 'string'))
     throw Error('Expected prompt text and model ID')
   const external = provider === 'Agent bridge'
@@ -31,6 +31,7 @@ export async function run({ provider, model, key, text }, signal) {
             ]
           : ['-p', '--tools', '', '--no-session-persistence', '--strict-mcp-config']
       if (model && !external) args.push('--model', model)
+      if (codex) args.push('--web-search', search ? 'live' : 'disabled')
       if (codex) args.push('-')
       let proc = spawn(
           external ? process.env.BRAND_STUDIO_AGENT : codex ? 'codex' : 'claude',

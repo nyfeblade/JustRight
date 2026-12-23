@@ -102,5 +102,80 @@
       "edits": "Use the petal background and dark wordmark on the book cover. Reserve the solid red panel for large graphics. Name the three routes before giving the recommendation. Keep client identities out of the studio header unless explicitly applied."
     }
   ],
-  "note": ""
+  "note": "",
+  "agency": {
+    "market": {
+      "alternatives": "A general chat | Speed | Disconnected drafts | Hypothesis\nA design studio | Experience and taste | Lead time | Hypothesis\nExisting type and name | No switching cost | Low distinction | Hypothesis",
+      "customers": "Solo founder | Demo next week | Generic site | Is the kit ready to use? | Hypothesis\nProduct team | New product line | Inconsistent channels | Can we reuse the files? | Hypothesis",
+      "gap": "Give a founder three testable options and carry one into a working system. The persistent project and editable vector sources make it practical to return after the launch.",
+      "claims": "The kit can be exported. Check that all files open on a clean machine. Time or cost savings have not been measured.",
+      "interview": "Show the last launch. Where did you start? Which asset stalled? How many tools held the work? What changed at handoff? Which file did you open first? If four of five people have no handoff problems, retest the positioning.",
+      "references": "S1 and S2 describe the software. Market observations are untested hypotheses."
+    },
+    "form": {
+      "board": "The sweet spot | Three directions. One that fits. | Arial | #211d1b | #ffddd9 | #f44325 | Fit",
+      "mark": "M3 65 V42 C3 20 20 3 42 3 H65 V26 H42 C33 26 26 33 26 42 V65 Z M97 35 V58 C97 80 80 97 58 97 H35 V74 H58 C67 74 74 67 74 58 V35 Z M65 50 C65 58.3 58.3 65 50 65 C41.7 65 35 58.3 35 50 C35 41.7 41.7 35 50 35 C58.3 35 65 41.7 65 50 Z",
+      "idea": "The founder can recognise a good match before they can articulate why. Two bent strips frame a single round centre. Stack thick ink, red and pink paper shapes in a tactile still life. Use close-set bold sans with an italic serif aside. Pale pink carries the page, red picks out the decision. Risk — excessive pink can crowd the client's work.",
+      "copy": "Three directions. One that fits.",
+      "risk": "Can compete with client work.",
+      "trial": "Test recognition at tab size."
+    },
+    "story": {
+      "board": "The proof desk | Hold it up to the light. | Georgia | #163e34 | #f3efd9 | #c7e956 | Orbit",
+      "mark": "M50 3 C85 3 97 33 97 50 C97 80 77 97 50 97 C23 97 3 80 3 50 C3 25 20 3 50 3 Z M24 55 Q24 82 50 82 Q76 82 76 55 Z M23 42 H77 Q75 18 50 18 Q25 18 23 42 Z",
+      "idea": "Some founders want a slower, more critical eye. Warm ivory sheets, deep green ink and a translucent citron overlay. Set a large Georgia title above marginal notes and overlapping ovals. Photograph tracing paper against a window. Risk — it may feel like a publishing tool.",
+      "copy": "Hold it up to the light.",
+      "risk": "Relies on consistent art direction.",
+      "trial": "Try a one-colour print proof."
+    },
+    "culture": {
+      "board": "Open plates | See how it all lines up. | Courier New | #132145 | #e4ebff | #2453ed | Stack",
+      "mark": "M2 15 H67 L98 31 H33 Z M2 42 H67 L98 58 H33 Z M2 69 H67 L98 85 H33 Z",
+      "idea": "Designers want to see the construction. Cobalt printing plates, cropped diagonal stripes and square registration marks on cool white. Use a monospaced face and a rigid modular grid. Risk — technical language puts first-time founders at a distance.",
+      "copy": "See how it all lines up.",
+      "risk": "May feel too technical.",
+      "trial": "Compare shelf visibility at three metres."
+    },
+    "jury": {
+      "scores": "9|9|9|9\n8|9|7|7\n7|8|9|8",
+      "critique": "The sweet spot gives the name a physical explanation. Its three shapes still work in a single colour at tab size and can be built with simple paths. The proof desk needs careful paper photography. Open plates scales well, but its technical voice is less inviting. Keep the studio palette outside client artwork.",
+      "safeguards": "Keep red out of small text."
+    },
+    "packaging": {
+      "face": "The brand field kit",
+      "side": "Studio edition / 01",
+      "back": "A set of working proofs for taking your first product from a sketch to the shelf.",
+      "insert": "Put the three routes side by side. Choose the one that feels like your product.",
+      "finish": "Natural white board with a single vermilion spot colour. Proof the solid fill for cracking.",
+      "proof": "Concept for a printed welcome kit. Measure the final stack and test postcard fit."
+    },
+    "web": {
+      "layout": "editorial",
+      "about": "You know the feeling. A name looks good on the page, but you hesitate when you say it out loud. A colour feels right on the box and disappears on a phone. Put the options next to each other. Try them where they’ll live. Keep the one you can explain.",
+      "faq": "Do I need a design tool? | Open the studio in your browser.\nCan I keep the files? | Download editable SVGs and the project data.\nCan I change agents? | Assign different connections by role.\nCan I revisit an idea? | Branch from a direction to develop it separately.",
+      "seo": "Turn a product brief into a name, a visual identity and a launch plan with the agents you choose.",
+      "signup": "Three directions. One that fits.",
+      "success": "Save the project file to return to the work."
+    },
+    "cycle": {
+      "name": "First client",
+      "objective": "Help first-time founders reach a first export.",
+      "plan": "Newsletter | Our first client was us | We ran a brand studio through its own process. Explore all three routes and see which one became the app. | See the brief | Opens\nSocial | Three ways to start | A printed proof desk, a precise grid and a dot that fits. Which route would you pick? | Compare directions | Replies\nDemo | Look closer | Watch one change to the mark travel from a tab icon to a presentation and a box. | Open the editor | Trials\nCommunity | Keep the source | Build on the example project. Take the vector files with you and show us where your first draft ended up. | Get the kit | Exports",
+      "experiment": "Compare a case study with a blank brief. Measure time to first export in opt-in sessions.",
+      "subject": "How did your proof turn out?",
+      "email": "Which decision changed once you saw the real applications? Send us the story behind the change."
+    },
+    "sources": [
+      {
+        "title": "Product brief",
+        "notes": "An app that builds a brand around a product. Ten creative roles work from one evolving brief. A founder can use signed-in agents, hosted APIs or bring a chat. They can compare three directions, change any stage and export usable artwork, copy, a book and a launch plan.",
+        "url": ""
+      },
+      {
+        "title": "Creative constraints",
+        "notes": "Compare three naming options including JustRight. Keep client identities separate. Design for desktop, narrow screens, a tab icon and a printed book. Use hosted models. Avoid guarantees.",
+        "url": ""
+      }
+    ]
+  }
 }

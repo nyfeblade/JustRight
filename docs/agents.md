@@ -1,10 +1,10 @@
 # Connect your agents
 
-Keep the studio server running for the app and MCP. The standalone CLI runs independently. No local model runtime is needed. Provider choice is saved in browser storage. Keys, model ID and role overrides last for the current page session. The server receives the key for live requests. An active background run retains its connection until the run finishes. Restarting the server stops the job but keeps completed stages.
+Run `npm start` and open [the studio](http://localhost:3000). Keep the studio server running for the app and MCP. The standalone CLI runs independently. No local model runtime is needed. Provider choice is saved in browser storage. Keys, model ID and role overrides last for the current page session. The server receives the key for live requests. An active background run retains its connection until the run finishes. Restarting the server stops the job but keeps completed stages.
 
 | Connection | Configuration |
 | --- | --- |
-| Codex | Install and sign in to the Codex CLI. The adapter uses ephemeral read-only execution, ignores user configuration and disables subagents. Use a version supporting the flags in providers.mjs. |
+| Codex | Install and sign in to the Codex CLI. The adapter uses ephemeral read-only execution, ignores user configuration and disables subagents. Live public search is opt-in for market analysis. Use a version supporting the flags in providers.mjs. |
 | Claude Code | Sign in to the Claude CLI. Runs use print mode without built-in tools, persistent sessions or external MCP configuration. |
 | OpenAI, Gemini, OpenRouter | Enter a model ID that supports the chat-completions request format and a provider key. |
 | Anthropic | Enter a Messages model ID and provider key. |
@@ -26,7 +26,7 @@ node cli.mjs build output-one/checkpoint.json output-two --provider "Claude Code
 node cli.mjs render output-two/project.json output-three
 ```
 
-Choose a new directory per invocation. The CLI refuses to overwrite an existing directory. A run that fails before the first successful save has no checkpoint. Resume from the brief in that case. A render has no model cost. A build from a finished project still runs the finishing director and release editor. Exit code 0 indicates completion, 1 indicates a failed run and 2 indicates a completed build flagged for attention.
+A full build normally takes 19 calls and allows up to 28 by default. Use `--compact` for a 12-call build with a default limit of 16. Set `--limit` to change the budget. Choose a new directory per invocation. The CLI refuses to overwrite an existing directory. A run that fails before the first successful save has no checkpoint. Resume from the brief in that case. A render has no model cost. A build from a finished project still runs the finishing director and release editor. Exit code 0 indicates completion, 1 indicates a failed run and 2 indicates a completed build flagged for attention.
 
 ## Connect an MCP host
 
@@ -38,9 +38,13 @@ Open Agents → Copy MCP config. Merge the generated entry with the host’s MCP
 | brand_studio_create | Create a new project from a brief object |
 | brand_studio_read | Get the current steps and next assignment |
 | brand_studio_submit | Append a result using id, rev, zero-based index and result. Stale writes are rejected. |
+| brand_studio_assignment | Get the contract and relevant context for a specialist by id and role |
+| brand_studio_deliver | Save the specialist result with id, role, rev and result |
 | brand_studio_inspect | Read checks, delivery status and filenames |
 | brand_studio_file | Retrieve one asset using id and filename |
 | brand_studio_assets | Get all source files for a small project |
+
+Specialist roles are `market`, `form`, `story`, `culture`, `jury`, `packaging`, `web` and `cycle`. Use `assignment` then `deliver` for each. Fetch the latest revision between submissions. For a full creative competition, collect the three proposals after Naming and have the panel score them. Use the panel and boards to fill the standard Directions stage via `submit`. A specialist delivery alone does not advance the ten-stage workflow. The automatic app and CLI handle this mapping for you.
 
 For example, ask the host to “Create a project from this brief. Complete all ten assignments, choose the strongest direction, inspect the kit and return the brand book.” The connected agent can complete each assignment itself. MCP never starts billed provider calls in the server. Automatic repairs are available via Build my brand or the build command.
 

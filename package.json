@@ -1,6 +1,6 @@
 {
   "name": "justright-studio",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "An open-source agent studio for product branding and creative production",
   "type": "module",
@@ -10,7 +10,10 @@
   "scripts": {
     "start": "node server.mjs",
     "test": "node verify.mjs && node --test tests/*.test.mjs",
-    "build:mac": "sh desktop/build.sh",
-    "studio": "node cli.mjs"
-  }
+    "studio": "node cli.mjs",
+    "dev": "node --watch server.mjs",
+    "test:browser": "node tests/browser.mjs"
+  },
+  "license": "MIT",
+  "repository": "github:nyfeblade/JustRight"
 }

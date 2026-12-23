@@ -1,16 +1,16 @@
 # JustRight
 
-**An open-source brand studio that takes a product brief from positioning to production.**
+**An open-source, self-hosted web app for building a brand with your agents.**
 
-Give JustRight a product, a buyer and a few constraints. It develops three directions, picks one, builds the identity, applies it to real touchpoints and runs a critique and revision pass. You can let it finish or direct any stage yourself.
+Give the studio a product brief. Three creative teams propose a direction and draw a mark. A panel compares their work, then the selected identity goes into a website, packaging and a four-week campaign. You can run the whole process in one go or direct each assignment.
 
-[Quick start](#quick-start) · [Agent setup](docs/agents.md) · [How it works](docs/studio.md) · [Contributing](CONTRIBUTING.md) · [MIT](LICENSE)
+[Start locally](#start-locally) · [Agent connections](docs/agents.md) · [Studio guide](docs/studio.md) · [Forma handoff](docs/forma.md) · [Contribute](CONTRIBUTING.md) · [MIT](LICENSE)
 
-![JustRight studio with its own identity and a walking-card project](docs/studio.png)
+![The JustRight project library with a vermilion sculptural mark and two example brands](docs/studio.png)
 
-## Quick start
+## Start locally
 
-Use **Node.js 22 or newer**. There are no npm runtime dependencies. You can explore both sample projects and export their files without an account.
+Install **Node.js 22 or newer**. The app has no npm runtime dependencies.
 
 ```sh
 git clone https://github.com/nyfeblade/JustRight.git
@@ -18,55 +18,59 @@ cd JustRight
 npm start
 ```
 
-Open [the studio](http://127.0.0.1:4187). Choose **JustRight** to see how the studio branded itself, or **Rove** for a fictional deck of walking cards. The samples are curated examples. They show the file formats and creative range you can work toward.
+Open [localhost:3000](http://localhost:3000). Keep the terminal running. Use `PORT=3001 npm start` if the port is taken. The server binds to the loopback interface for a single user. No desktop wrapper or local model installation is required.
 
-### Build a brand
+Explore **JustRight** to see the studio's own identity or **Rove** for a fictional walking-card product. Both examples are curated, editable and available without credentials. In **Identity lab**, select a mark study, edit the colours, drag a vector point and preview the result on a package. **Apply to brand** saves the new design across the project.
 
-1. Open **Agents**. Choose a signed-in Codex or Claude Code CLI, a hosted API or your own hosted agent adapter. [Connection instructions](docs/agents.md)
-2. Click **New project**. Describe the product in plain language. Supply the audience, evidence, fixed name and constraints you already know.
-3. Choose **Build my brand**. Check the providers and call limit, then start. A fresh run normally makes 12 calls, with up to four additional validation retries by default. Provider charges may apply.
-4. Open **Production** for the visual system and live proofs. **Review** shows checks, the final critique and revisions. **Assets** exports a ZIP with editable sources.
+![Logo studies, colour and type controls, and live identity previews](docs/identity.png)
 
-The studio can take all the creative decisions without waiting for a designer. Its review combines model judgment and programmatic checks. The model sees a sampled symbol and structured data, not screenshots of every surface. It cannot establish customer demand, real-world print quality, originality, trademark clearance or factual accuracy. No campaign is sent or published.
+## Run the studio
 
-![The three brand routes and their tradeoffs](docs/directions.png)
+1. Open **Agents** and choose a signed-in Codex or Claude Code CLI, a hosted API or a hosted-agent adapter. You can also connect via [MCP or a manual chat](docs/agents.md).
+2. Choose **New project**. Describe the product, buyer and constraints. Set a fixed name if needed. Include evidence in the brief or create the project first and add sources in **Research**.
+3. Select **Build my brand**. Check the provider, proposed call count, optional search setting and budget. A fresh full run uses 19 calls before retries. A compact run uses 12. Provider charges may apply.
+4. Open **Creative pitches** to inspect the alternatives. Choosing another direction creates a copy once later work exists. **Review** lists checks, the critique and outstanding work.
+5. Open **Production** for the finished visuals and live proofs. Use **Asset library** for individual files or **Export** for the full ZIP, including the brief and research notes.
 
-## What comes out
+![Three original marks, typography studies and weighted scorecards](docs/directions.png)
 
-A complete project using the current field set exports **38 files**. Older projects may have fewer. Click a vector asset for an individual PNG export.
+## What you get
 
-| Area | Deliverables |
+The included JustRight project generates **66 files**. The count varies by completed assignments and archived campaigns.
+
+| Workspace | Outputs |
 | --- | --- |
-| Strategy | Positioning, buying situations, audience hypotheses, naming options, brand architecture and voice |
-| Identity | SVG marks, lockups, wordmark, app icon, avatar, patterns, illustration, motion study, CSS and JSON tokens |
-| Digital | Responsive landing page, component sheet, onboarding flow and HTML presentation |
-| Campaign | Three ad layouts, square, wide and vertical artwork, banner, email, copy and launch calendar |
-| Handoff | Card faces, letterhead, printable brand book, directions, quality report and portable project JSON |
+| Research and strategy | Source notes, competitor and buyer tables, positioning, naming, voice, claim checks and interview guide |
+| Creative pitches | Three vector proposals, independent scoring and a reasoned selection |
+| Identity lab | Editable SVG paths, type, five semantic colours, a signature line, application previews and undo/redo |
+| Production | Lockups, wordmark, icon, avatar, pattern, illustration, motion study, cards, letterhead and presentation |
+| Packaging | Box proof, sleeve artwork, insert, materials and print notes |
+| Website | Responsive HTML in three switchable layouts, FAQ, component sheet and onboarding |
+| Campaigns | Four weeks of editable creative, posts, emails, a CSV calendar, experiments, status, results and previous campaigns |
+| Delivery | Printable brand book, quality report, project JSON, SVG and PNG downloads, design tokens and [editable Forma files](docs/forma.md) |
 
-![Studio production view with the wordmark, custom illustration and repeat pattern](docs/production.png)
+![Studio production gallery for JustRight](docs/production.png)
 
-## Use in a pipeline
+## Run from a terminal
 
-Render a saved example with no agent or network calls.
+Render the supplied example without a network connection or model call.
 
 ```sh
 node cli.mjs render examples/studio.json exports
 ```
 
-To start a new run using your hosted account, specify a provider and a fresh output directory.
+To build a new brand, explicitly choose a hosted provider and a new output directory.
 
 ```sh
-node cli.mjs build examples/brief.json exports/rove --provider Codex --limit 16
+node cli.mjs build examples/brief.json rove-kit --provider Codex --limit 25
 ```
 
-The CLI checkpoints each stage. A final HOLD still writes the kit and returns exit code 2. See [the agent guide](docs/agents.md) for API keys, resuming, MCP, manual chats and custom adapters.
+The CLI checkpoints progress. Use `--compact` for the shorter workflow. A completed build marked HOLD writes the kit and exits with code 2. See the [agent guide](docs/agents.md) for resuming, custom adapters, API keys and the nine MCP tools.
 
-## Mac app
+## Scope and privacy
 
-On Apple silicon, run `npm run build:mac` with a Swift compiler and the macOS SDK installed. Open the resulting JustRight.app **inside the repository folder**. The wrapper starts the same server and uses a native WebKit window. It is locally signed and requires Node. You can also double-click **Launch Brand Studio.command** for the browser version.
+The studio can make the creative decisions, revise the work and prepare the kit without an approval stop. Automated checks and structured critique cannot verify demand, rights clearance, factual claims or physical print quality. The app creates editable layouts and proofs. It does not post campaigns, buy domains, send emails or deploy websites.
 
-## Privacy and development
+Projects and revisions live in the ignored `projects/` folder. Running an agent sends relevant project content to that provider. Only connect trusted clients. Keep the server on a trusted computer. Read the [security notes](SECURITY.md) before using confidential briefs.
 
-Projects stay in the ignored projects folder until you export them or run an assignment. A run sends the brief and completed stages to your chosen provider. Connect trusted clients only. The loopback server is intended for one user on a trusted computer. [Security notes](SECURITY.md)
-
-`npm test` exercises the pipeline, adapters, MCP and exports without using a model or credentials. The browser app, command line, agent skill and Mac wrapper are all included under the [MIT License](LICENSE).
+Run `npm test` for offline tests, or follow the [browser test instructions](CONTRIBUTING.md). Code is available under the [MIT license](LICENSE). The bundled [DM Sans](docs/DM-Sans-LICENSE.txt) and [Instrument Serif](docs/Instrument-Serif-LICENSE.txt) fonts retain their SIL Open Font Licenses.

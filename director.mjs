@@ -1,3 +1,4 @@
+import { departments, roles, teams, task, answer, selectDirection } from './app/agency.mjs'
 import { stages, validate, parse, prompt } from './app/core.mjs'
 import { inspect, raster } from './app/quality.mjs'
 
@@ -16,7 +17,7 @@ Editable stages and field contracts:
 ${JSON.stringify(stages.map((s, i) => [i, s[3]]).filter(([i]) => [1, 4, 5, 6, 7, 8].includes(i)))}
 Requested changes: ${JSON.stringify(instruction)}
 Project data:
-${JSON.stringify({ brief: p.brief, steps: p.steps })}${proof(p)}`
+${JSON.stringify({ brief: p.brief, steps: p.steps, agency: p.agency })}${proof(p)}`
 }
 export function revise(p, raw) {
   let { changes } = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1))
@@ -46,7 +47,7 @@ export function revise(p, raw) {
     )
   return { steps, edits: changes.map((x) => stages[x.stage][0] + ' / ' + x.field) }
 }
-export const maxCalls = 16
+export const maxCalls = 28
 export async function direct({
   project,
   call,
@@ -54,6 +55,8 @@ export async function direct({
   signal,
   progress = () => {},
   budget = maxCalls,
+  agency = false,
+  search = false,
 }) {
   let p = project,
     calls = 0,
@@ -87,7 +90,37 @@ export async function direct({
     }
     throw Error(role + ' could not produce valid work. ' + last.message)
   }
+  async function department(k) {
+    const i = 10 + departments.indexOf(k)
+    const result = await request(i, roles[k][0], task(p, k, project.note, search), (text) => {
+      const part = answer(k, text)
+      if (teams.includes(k)) {
+        const motif = part.board.split('|').at(-1).trim()
+        for (const rival of teams)
+          if (p.agency?.[rival]?.board.split('|').at(-1).trim() === motif)
+            throw Error('Choose a different motif within your assigned family')
+      }
+      return part
+    })
+    return { ...p.agency, [k]: result }
+  }
+  async function finishDepartments() {
+    for (const k of ['packaging', 'web', 'cycle'])
+      if (!p.agency?.[k]) p = await save({ ...p, agency: await department(k), delivery: undefined })
+  }
+  if (agency && !p.agency?.market)
+    p = await save({ ...p, agency: await department('market'), delivery: undefined })
+  if (agency && p.steps.length === 10) await finishDepartments()
   for (let i = p.steps.length; i < stages.length; i++) {
+    if (agency && i === 3) {
+      for (const k of teams)
+        if (!p.agency?.[k]) p = await save({ ...p, agency: await department(k) })
+      const a = await department('jury')
+      const selected = selectDirection(a)
+      p = await save({ ...p, agency: a, steps: [...p.steps, selected] })
+      continue
+    }
+    if (agency && i === 9) await finishDepartments()
     const extra = i === 9 ? proof(p) : ''
     const stage = await request(
       i,

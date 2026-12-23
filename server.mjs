@@ -1,3 +1,4 @@
+import { cleanAgency, departments, task, cleanPart } from './app/agency.mjs'
 import http from 'node:http'
 import fs from 'node:fs'
 import { run } from './providers.mjs'
@@ -13,7 +14,7 @@ import { assets } from './app/design.mjs'
 const root = path.dirname(fileURLToPath(import.meta.url)),
   dir = process.env.BRAND_STUDIO_DATA || path.join(root, 'projects')
 fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
-const port = Number(process.env.BRAND_STUDIO_PORT || 4187),
+const port = Number(process.env.BRAND_STUDIO_PORT || process.env.PORT || 3000),
   host = '127.0.0.1:' + port
 const file = (id) => {
   if (!/^[a-f0-9-]{36}$/.test(id)) throw Error('Invalid ID')
@@ -35,7 +36,11 @@ function save(input) {
     throw Error('Describe your product first')
   const p = {
     id,
+    archived: input.archived === true,
+    projectName:
+      typeof input.projectName === 'string' ? input.projectName.trim().slice(0, 120) : '',
     brief,
+    agency: cleanAgency(input.agency),
     steps: steps.map((o, i) => validate(i, o)),
     rev: rev + 1,
     note,
@@ -67,14 +72,24 @@ function save(input) {
 }
 const studio = JSON.parse(fs.readFileSync(path.join(root, 'examples/studio.json'), 'utf8'))
 if (!fs.existsSync(path.join(dir, '.installed'))) {
-  const sample = save({ brief: demo.brief, steps: demo.steps }),
-    first = save({ brief: studio.brief, steps: studio.steps })
+  const sample = save(demo),
+    first = save(studio)
   fs.writeFileSync(
     path.join(dir, '.installed'),
     JSON.stringify({ first: first.id, sample: sample.id }),
   )
 }
 const seeds = JSON.parse(fs.readFileSync(path.join(dir, '.installed'), 'utf8'))
+// Upgrade only the original unedited samples. Keep the prior version in history.
+for (const [id, seed] of [
+  [seeds.sample, demo],
+  [seeds.first, studio],
+]) {
+  if (!id || !fs.existsSync(file(id))) continue
+  const original = get(id)
+  if (original.rev === 1 && !original.agency && seed.brief.product === original.brief.product)
+    save({ ...original, agency: seed.agency })
+}
 const list = () =>
   fs
     .readdirSync(dir)
@@ -84,7 +99,9 @@ const list = () =>
 const job = queue({ get, save, run })
 function bridge(action, b) {
   if (action === 'list')
-    return list().map(({ id, rev, brief, steps }) => ({
+    return list().map(({ id, rev, brief, steps, projectName, archived }) => ({
+      projectName,
+      archived,
       id,
       rev,
       product: brief.product,
@@ -93,6 +110,22 @@ function bridge(action, b) {
   if (action === 'create') return save({ brief: b.brief })
   let p = get(b.id),
     i = p.steps.length
+  if (action === 'assignment') {
+    if (!departments.includes(b.role)) throw Error('Use one of ' + departments.join(', '))
+    return { id: p.id, rev: p.rev, prompt: task(p, b.role, b.note || '') }
+  }
+  if (action === 'deliver') {
+    if (b.rev !== p.rev) throw Error('Stale revision')
+    const agency = { ...p.agency, [b.role]: cleanPart(b.role, b.result) }
+    if (b.role === 'cycle' && p.agency?.cycle) {
+      agency.archive = [
+        ...(p.agency.archive || []),
+        { ...p.agency.cycle, tracker: p.agency.tracker },
+      ]
+      agency.tracker = []
+    }
+    return save({ ...p, delivery: undefined, agency })
+  }
   if (action === 'read') return { ...p, next: i < stages.length ? prompt(p) : null }
   if (action === 'assets' || action === 'file') {
     const files = assets(p)
@@ -113,8 +146,8 @@ http
   .createServer(async (req, res) => {
     try {
       if (
-        req.headers.host !== host ||
-        (req.headers.origin && req.headers.origin !== 'http://' + host)
+        ![host, 'localhost:' + port].includes(req.headers.host) ||
+        (req.headers.origin && req.headers.origin !== 'http://' + req.headers.host)
       )
         throw Error('Invalid origin')
       res.setHeader('Cache-Control', 'no-store')
@@ -125,7 +158,7 @@ http
       )
       if (req.method === 'GET') {
         if (req.url === '/health') {
-          res.end('brand-studio-v1')
+          res.end('justright-web-v3')
           return
         }
         const f = req.url === '/' ? 'index.html' : req.url.slice(1)
@@ -141,6 +174,14 @@ http
             'quality.mjs',
             'production.mjs',
             'workspace.mjs',
+            'agency.mjs',
+            'editor.mjs',
+            'desk.mjs',
+            'desk.css',
+            'editions.mjs',
+            'forma.mjs',
+            'sans.woff2',
+            'italic.woff2',
           ].includes(f)
         ) {
           res.writeHead(404)
@@ -148,11 +189,13 @@ http
         }
         res.setHeader(
           'Content-Type',
-          f.endsWith('html')
-            ? 'text/html; charset=utf-8'
-            : f.endsWith('css')
-              ? 'text/css'
-              : 'text/javascript',
+          f.endsWith('.woff2')
+            ? 'font/woff2'
+            : f.endsWith('html')
+              ? 'text/html; charset=utf-8'
+              : f.endsWith('css')
+                ? 'text/css'
+                : 'text/javascript',
         )
         return res.end(fs.readFileSync(path.join(root, 'app', f)))
       }
@@ -184,7 +227,11 @@ http
         }
       else if (['/jobs/start', '/jobs/status', '/jobs/stop'].includes(req.url))
         data = job(req.url.split('/').pop(), b)
-      else if (req.url === '/save') data = save({ ...b, delivery: undefined })
+      else if (req.url === '/organize') {
+        const p = get(b.id)
+        if (job('status', b).status === 'running') throw Error('Wait for the active run to finish')
+        data = save({ ...p, rev: b.rev, projectName: b.projectName, archived: b.archived })
+      } else if (req.url === '/save') data = save({ ...b, delivery: undefined })
       else if (req.url === '/projects') data = list()
       else if (req.url === '/history') {
         const root = file(b.id) + '.history'
@@ -214,4 +261,4 @@ http
       res.end(JSON.stringify({ error: e.message }))
     }
   })
-  .listen(port, '127.0.0.1', () => console.log('Brand Studio  http://' + host))
+  .listen(port, '127.0.0.1', () => console.log('JustRight  http://localhost:' + port))

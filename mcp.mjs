@@ -1,6 +1,10 @@
 import { createInterface } from 'node:readline'
 const props = {
   id: { type: 'string' },
+  role: {
+    type: 'string',
+    enum: ['market', 'form', 'story', 'culture', 'jury', 'packaging', 'web', 'cycle'],
+  },
   filename: { type: 'string' },
   rev: { type: 'integer' },
   index: { type: 'integer' },
@@ -28,6 +32,13 @@ const tools = [
     'index',
     'result',
   ],
+  [
+    'assignment',
+    'Get a specialist assignment for research, creative competition or production',
+    'id',
+    'role',
+  ],
+  ['deliver', 'Save a specialist result using the last project rev', 'id', 'role', 'rev', 'result'],
   ['inspect', 'Get quality checks, release summary and file list', 'id'],
   ['file', 'Retrieve one exported source by filename', 'id', 'filename'],
   ['assets', 'Get brand book and available asset source files', 'id'],
@@ -63,7 +74,9 @@ for await (let line of createInterface({ input: process.stdin })) {
     else if (m.method === 'tools/list') result = { tools }
     else if (m.method === 'tools/call' && tools.some((t) => t.name === m.params.name)) {
       let r = await fetch(
-        'http://127.0.0.1:' + (process.env.BRAND_STUDIO_PORT || 4187) + '/agent',
+        'http://127.0.0.1:' +
+          (process.env.BRAND_STUDIO_PORT || process.env.PORT || 3000) +
+          '/agent',
         {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
